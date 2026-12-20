@@ -18,7 +18,6 @@ export default function beginning(ctx) {
       html: `<section class="hello">
         <div class="poster pat-stripes hello-poster">
           <img class="float-sticker s1" src="img/stickers/star-red.png" alt="" aria-hidden="true">
-          <img class="float-sticker s2" src="img/stickers/cherries.png" alt="" aria-hidden="true">
           <img class="float-sticker s3" src="img/stickers/star-gold.png" alt="" aria-hidden="true">
           <p class="poster-kicker">hello,</p>
           <h1 class="poster-title big">${y}!</h1>

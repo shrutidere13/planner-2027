@@ -1249,3 +1249,23 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 /* lettuce opening: a crumpled lettuce head unfolds and spreads over the whole screen */
 .lettuce-open { position: fixed; inset: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
 .lettuce-open img { height: auto; will-change: transform, filter; transform-origin: 50% 50%; }
+
+/* v38: vision board sizes (desktop, phone wallpaper, Instagram story/post, square) */
+.vb-stage { display: grid; place-items: center; margin: 0 0 .6rem; }
+.vb-board { aspect-ratio: var(--ar, 16 / 9); width: min(100%, calc((100svh - 170px) * var(--arn, 1.78))); max-width: none; margin: 0; }
+.vb-board.size-desktop { width: 100%; }
+.vb-sizes { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
+.vb-sizes button { display: flex; align-items: center; gap: .45rem; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: .45rem .75rem; font: 700 .82rem var(--sans); color: var(--ink); cursor: pointer; transition: .2s; }
+.vb-sizes button .ic { width: 18px; height: 18px; color: var(--pink); flex: none; }
+.vb-sizes button span { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.vb-sizes small { font-size: .66rem; font-weight: 700; color: var(--muted); }
+.vb-sizes button.on { border-color: var(--pink); background: var(--pink); color: #fff; }
+.vb-sizes button.on .ic, .vb-sizes button.on small { color: #fff; }
+.vb-guide { position: absolute; left: 0; right: 0; z-index: 9000; pointer-events: none; border: 1.5px dashed rgba(255, 255, 255, .75); background: rgba(20, 10, 20, .12); display: grid; place-items: center; }
+.vb-guide span { font: 700 .62rem var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #fff; background: rgba(20, 10, 20, .35); padding: .15rem .5rem; border-radius: 99px; }
+@media (max-width: 760px) {
+  .vb-sizes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: .2rem; }
+  .vb-sizes button { flex: none; }
+  .vb-board { width: min(100%, calc((100svh - 230px) * var(--arn, 1.78))); }
+  .vb-board.size-desktop { width: 100%; }
+}

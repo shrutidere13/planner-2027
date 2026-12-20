@@ -52,6 +52,9 @@ const ICON = {
   bed: '<path d="M3 18V7M3 14h18v4M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><circle cx="7" cy="11" r="1.8"/>',
   steps: '<path d="M8 3.5c1.7 0 2.7 2 2.5 4.5l-.4 4.5H6.4L6 8c-.2-2.5.3-4.5 2-4.5zM6.5 15h3.6v1.3a1.8 1.8 0 0 1-3.6 0zM16 7c1.7 0 2.2 2 2 4.5l-.4 4.5h-3.7l-.4-4.5C13.3 9 14.3 7 16 7zM14.4 18.5H18v.7a1.8 1.8 0 0 1-3.6 0z"/>',
   dumbbell: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+  story: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M9 5.5h6"/>',
+  square: '<rect x="4.5" y="4.5" width="15" height="15" rx="2"/>',
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
   cup: '<path d="M4 9h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5h-2M8 3.5c0 1.5 1.5 1.5 1.5 3M12 3.5c0 1.5 1.5 1.5 1.5 3"/>',
   bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 20.5h6M8 7.5c2-3 6-3 8 0M12 4v3.5"/>',
@@ -347,7 +350,22 @@ const loadYear = () => load(yKey(), yearDefaults());
 const meKey = () => `me-${S.year}`;
 const loadMe = () => load(meKey(), meDefaults());
 const vKey = () => `vision-${S.year}`;
-const loadVision = () => load(vKey(), { shape: 'landscape', bg: 'cork', items: [] });
+const loadVision = () => load(vKey(), { shape: 'desktop', bg: 'cork', items: [] });
+// Board sizes, so the finished board fits where you want to use it. [label, icon, ratio w, h, export px w, h]
+const VB_SIZES = {
+  desktop: ['Desktop', 'monitor', 16, 9, 2560, 1440],
+  phone: ['Phone wallpaper', 'phone', 9, 19.5, 1290, 2796],
+  story: ['Instagram story', 'story', 9, 16, 1080, 1920],
+  post: ['Instagram post', 'square', 4, 5, 1080, 1350],
+  square: ['Square', 'square', 1, 1, 1440, 1440],
+};
+const vbSize = (V) => VB_SIZES[{ landscape: 'desktop', portrait: 'post' }[V.shape] || V.shape] || VB_SIZES.desktop;
+const vbSizeId = (V) => ({ landscape: 'desktop', portrait: 'post' }[V.shape] || (VB_SIZES[V.shape] ? V.shape : 'desktop'));
+// Where the phone's clock / Instagram's buttons sit, so you can keep faces and words clear of them.
+const VB_GUIDES = {
+  phone: [['top', 0, 24, 'clock & widgets'], ['bottom', 88, 12, 'app dock']],
+  story: [['top', 0, 13, 'profile & close'], ['bottom', 86, 14, 'reply bar']],
+};
 
 // ---------- chrome: menu, top bar, bottom bar ----------
 const view = $('#view');
@@ -1364,13 +1382,14 @@ ROUTES.vision = async () => {
       <div class="vb-toolbar sheet">
         <label class="btn primary">${ic('camera')}Add photos<input type="file" accept="image/*" multiple hidden data-change="add-photos"></label>
         <div class="vb-bgs" role="radiogroup" aria-label="Board background">${VB_BGS.map(([id, label]) => `<button class="vb-swatch bg-${id} ${V.bg === id ? 'on' : ''}" data-act="vb-bg" data-v="${id}" title="${label}" aria-label="${label}" role="radio" aria-checked="${V.bg === id}"></button>`).join('')}</div>
-        <div class="paper-pick" role="radiogroup" aria-label="Board shape">${[['landscape', 'Wide'], ['portrait', 'Tall']].map(([id, l]) => `<button data-act="vb-shape" data-v="${id}" class="${V.shape === id ? 'on' : ''}" role="radio" aria-checked="${V.shape === id}">${l}</button>`).join('')}</div>
         <button class="btn" data-act="vb-export">${ic('download')}Save as image</button>
+        <div class="vb-sizes" role="radiogroup" aria-label="Board size">${Object.entries(VB_SIZES).map(([id, [label, icon, w, h]]) => `<button data-act="vb-shape" data-v="${id}" class="${vbSizeId(V) === id ? 'on' : ''}" role="radio" aria-checked="${vbSizeId(V) === id}">${ic(icon)}<span>${label}<small>${w}:${h}</small></span></button>`).join('')}</div>
       </div>
-      <div class="vb-board bg-${V.bg} ${V.shape}" id="vb">
+      <div class="vb-stage"><div class="vb-board bg-${V.bg} size-${vbSizeId(V)}" id="vb" style="--ar:${vbSize(V)[2]} / ${vbSize(V)[3]};--arn:${(vbSize(V)[2] / vbSize(V)[3]).toFixed(4)}">
+        ${(VB_GUIDES[vbSizeId(V)] || []).map(([pos, top, h, label]) => `<div class="vb-guide ${pos}" style="top:${top}%;height:${h}%"><span>${label}</span></div>`).join('')}
         ${V.items.map(item).join('')}
         ${V.items.length ? '' : `<div class="vb-empty">${ic('camera')}<p>Add photos from your phone or computer, then drag them anywhere to make your board.</p></div>`}
-      </div>
+      </div></div>
       <p class="hint">Drag a photo to move it. Tap it to change the frame, bring it forward or remove it. Drag the pink corner to resize and the green handle to rotate.</p>`,
     async after() {
       for (const img of $$('#vb img[data-img]')) {
@@ -1454,7 +1473,7 @@ function vbSelect(id) {
 }
 async function exportBoard() {
   const V = cache.get(vKey());
-  const W = V.shape === 'portrait' ? 1200 : 1600, H = V.shape === 'portrait' ? 1600 : 1200;
+  const [, , , , W, H] = vbSize(V);
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
@@ -1486,10 +1505,19 @@ async function exportBoard() {
     if (it.frame === 'tape') { g.fillStyle = 'rgba(247,168,196,.8)'; g.rotate(-0.05); g.fillRect(-w * 0.18, -h / 2 - p * 1.6, w * 0.36, p * 2.2); }
     g.restore();
   }
+  const name = `vision-board-${S.year}-${vbSizeId(V)}.jpg`;
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
+  // On a phone, open the share sheet: Save image / Instagram / set as wallpaper. Elsewhere, download it.
+  const file = new File([blob], name, { type: 'image/jpeg' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: `Vision board ${S.year}` }); return; } catch (err) { if (err.name === 'AbortError') return; }
+  }
   const a = document.createElement('a');
-  a.href = cv.toDataURL('image/jpeg', 0.92);
-  a.download = `vision-board-${S.year}.jpg`;
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`Saved ${W} × ${H} image.`);
 }
 
 // ---------- all about me ----------
@@ -2155,5 +2183,5 @@ const ctx = {
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=42`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=43`).then((mod) => mod.default(ctx))));
 boot();
