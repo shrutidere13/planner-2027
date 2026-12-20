@@ -434,69 +434,74 @@ export default function meals(ctx) {
   // ---------- opening: a crumpled lettuce leaf springs open into the page ----------
   let opened = false;
   addEventListener('hashchange', () => { if (!location.hash.startsWith('#/meals')) opened = false; });
-  // The lettuce arrives folded in four, like a note (right side folded over the left, then the
-  // bottom folded up). It opens the way paper does: the bottom drops down, then the right side
-  // swings open. Then it spreads over the whole screen and dissolves into the page.
+  // Like the crumpled-paper reference: the lettuce starts scrunched into a lumpy ball with bits
+  // sticking out, then bursts open towards you, every piece springing out on its own timing,
+  // still a little crinkled, until it fills the screen and dissolves into the page.
+  // The pieces are cut at random, so it never opens the same way twice.
   function unCrumple() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const page = $('.meals');
     if (!page) return;
     const W = Math.round(Math.min(innerWidth * 0.7, innerHeight * 0.6, 460));
     const H = Math.round(W * (484 / 520));
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const sign = () => (Math.random() < 0.5 ? -1 : 1);
+    const axis = () => `${rnd(-1, 1).toFixed(2)}, ${rnd(-1, 1).toFixed(2)}, ${rnd(-0.5, 0.5).toFixed(2)}`;
+    // a wobbly grid, each cell cut into two triangles along a random diagonal
+    const N = 4, pts = [];
+    for (let j = 0; j <= N; j++) {
+      pts.push([]);
+      for (let i = 0; i <= N; i++) {
+        const inner = i > 0 && i < N && j > 0 && j < N;
+        pts[j].push([i / N * 100 + (inner ? rnd(-8, 8) : 0), j / N * 100 + (inner ? rnd(-8, 8) : 0)]);
+      }
+    }
+    const tris = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const A = pts[j][i], B = pts[j][i + 1], C = pts[j + 1][i + 1], D = pts[j + 1][i];
+      if (Math.random() < 0.5) tris.push([A, B, C], [A, C, D]); else tris.push([A, B, D], [B, C, D]);
+    }
     const stage = document.createElement('div');
     stage.className = 'lettuce-open';
     stage.style.setProperty('--w', `${W}px`);
     stage.style.setProperty('--h', `${H}px`);
-    // each quarter shows its own part of the picture on the front, and the leaf's paler underside on the back
-    const faces = (x, y) => { const pos = `background-position:${x ? -W / 2 : 0}px ${y ? -H / 2 : 0}px`; return `<i class="fr" style="${pos}"></i><i class="bk" style="${pos}"></i>`; };
-    stage.innerHTML = `<div class="fold">
-      <div class="f-col f-left"><div class="f-q tl">${faces(0, 0)}</div><div class="f-q bl flap-b">${faces(0, 1)}</div></div>
-      <div class="f-col f-right flap-r"><div class="f-q tr">${faces(1, 0)}</div><div class="f-q br flap-b">${faces(1, 1)}</div></div>
-    </div>`;
+    stage.innerHTML = `<div class="crush">${tris.map((t) => {
+      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+      return `<div class="shard" data-c="${cx},${cy}" style="clip-path:polygon(${t.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(',')});transform-origin:${cx.toFixed(1)}% ${cy.toFixed(1)}%"><b></b></div>`;
+    }).join('')}</div>`;
     document.body.append(stage);
     page.style.opacity = '0';
-    const fold = $('.fold', stage), flapR = $('.flap-r', stage), flapsB = [...stage.querySelectorAll('.flap-b')];
-    const T = 2500;
-    const at = (from, to, opts) => ({ delay: T * from, duration: T * (to - from), fill: 'both', ...opts });
-    const swing = 'cubic-bezier(.5,.05,.2,1)';
-    const cover = (Math.hypot(innerWidth, innerHeight) / Math.min(W, H)) * 1.6;
-    // Opened by hand, not by a machine: each flap gets tugged, catches halfway, overshoots and
-    // flops back, slightly off its crease, while the whole package wobbles in 3D.
-    fold.animate([
-      { offset: 0, transform: 'translate(25%, 25%) scale(.7) rotate(-16deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.3)' },
-      { offset: 0.1, transform: 'translate(25%, 25%) scale(1.02) rotate(-3deg) rotateX(10deg)', opacity: 1 },
-      { offset: 0.16, transform: 'translate(24%, 24%) scale(1) rotate(-6deg) rotateY(-8deg)' },
-      { offset: 0.3, transform: 'translate(26%, 12%) scale(1) rotate(1deg) rotateX(-7deg) rotateY(5deg)' },
-      { offset: 0.42, transform: 'translate(25%, 1%) scale(1) rotate(-2deg) rotateX(3deg)' },
-      { offset: 0.56, transform: 'translate(14%, -1%) scale(1) rotate(3deg) rotateY(9deg)' },
-      { offset: 0.7, transform: 'translate(-2%, 1%) scale(1) rotate(-1.5deg) rotateY(-4deg)' },
-      { offset: 0.8, transform: 'translate(0, 0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.6,0,.4,1)' },
-      { offset: 1, transform: `translate(0, 0) scale(${cover}) rotate(-6deg)` },
+    const T = 2600;
+    const crush = $('.crush', stage);
+    const cover = (Math.hypot(innerWidth, innerHeight) / Math.min(W, H)) * 1.7;
+    // the whole ball: tossed in, squeezed once, bursts open, then rushes at the screen
+    crush.animate([
+      { offset: 0, transform: 'scale(.3) rotate(-24deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.3)' },
+      { offset: 0.08, transform: 'scale(.66) rotate(-6deg) rotateX(14deg)', opacity: 1, easing: 'ease-in-out' },
+      { offset: 0.17, transform: 'scale(.58) rotate(-11deg) rotateY(-12deg)', easing: 'cubic-bezier(.15,.8,.3,1)' },
+      { offset: 0.4, transform: 'scale(.97) rotate(4deg) rotateX(-8deg) rotateY(6deg)', easing: 'ease-in-out' },
+      { offset: 0.6, transform: 'scale(1) rotate(-1.5deg) rotateY(-3deg)', easing: 'ease-in-out' },
+      { offset: 0.7, transform: 'scale(1) rotate(0deg)', easing: 'cubic-bezier(.55,0,.4,1)' },
+      { offset: 1, transform: `scale(${cover}) rotate(-5deg)` },
     ], { duration: T, fill: 'forwards' });
-    // shade each moving flap as it turns (darkest when it stands on edge)
-    const shade = (el, from, to) => el.querySelectorAll('i').forEach((f) => f.animate([{ filter: 'brightness(.85)' }, { filter: 'brightness(.6)', offset: 0.4 }, { filter: 'brightness(.95)', offset: 0.75 }, { filter: 'brightness(1)' }], at(from, to)));
-    // the two bottom corners come down one after the other, each a little differently
-    const drop = (tilt, over) => [
-      { offset: 0, transform: 'rotateX(180deg)', easing: 'cubic-bezier(.4,0,.6,1)' },
-      { offset: 0.28, transform: `rotate3d(1, ${tilt}, 0, 112deg)`, easing: 'cubic-bezier(.3,0,.7,1)' },
-      { offset: 0.45, transform: `rotate3d(1, ${tilt * 1.4}, 0, 84deg)`, easing: 'cubic-bezier(.5,0,.3,1)' },
-      { offset: 0.74, transform: `rotate3d(1, ${-tilt}, 0, ${-over}deg)`, easing: 'ease-in-out' },
-      { offset: 0.88, transform: 'rotate3d(1, 0, 0, 5deg)', easing: 'ease-in-out' },
-      { offset: 1, transform: 'rotateX(0deg)' },
-    ];
-    const [bl, br] = flapsB;
-    bl.animate(drop(0.2, 16), at(0.12, 0.4)); shade(bl, 0.12, 0.4);
-    br.animate(drop(-0.15, 24), at(0.2, 0.47)); shade(br, 0.2, 0.47);
-    // the right side is tugged open, hesitates on its edge, swings past flat and settles
-    flapR.animate([
-      { offset: 0, transform: 'rotateY(-180deg)', easing: 'cubic-bezier(.3,0,.6,1)' },
-      { offset: 0.3, transform: 'rotate3d(.14, 1, 0, -118deg)', easing: 'cubic-bezier(.3,0,.7,1)' },
-      { offset: 0.46, transform: 'rotate3d(.2, 1, 0, -92deg)', easing: 'cubic-bezier(.5,0,.25,1)' },
-      { offset: 0.76, transform: 'rotate3d(-.12, 1, 0, 18deg)', easing: 'ease-in-out' },
-      { offset: 0.9, transform: 'rotate3d(0, 1, 0, -6deg)', easing: 'ease-in-out' },
-      { offset: 1, transform: 'rotateY(0deg)' },
-    ], at(0.43, 0.78));
-    shade(flapR, 0.43, 0.78);
+    // every piece springs out on its own: scrunched in, tugged, overshoots, settles still crinkled
+    stage.querySelectorAll('.shard').forEach((el) => {
+      const [cx, cy] = el.dataset.c.split(',').map(Number);
+      const dx = (50 - cx) / 100 * W * rnd(0.5, 0.85), dy = (50 - cy) / 100 * H * rnd(0.5, 0.85);
+      const turn = sign() * rnd(110, 175);
+      const mid = rnd(0.32, 0.5), late = rnd(0.68, 0.82);
+      const delay = T * rnd(0.12, 0.26), dur = T * rnd(0.38, 0.52);
+      el.animate([
+        { offset: 0, transform: `translate(${dx}px, ${dy}px) rotate3d(${axis()}, ${turn}deg) scale(.6)`, easing: 'cubic-bezier(.2,.75,.3,1)' },
+        { offset: mid, transform: `translate(${dx * 0.3}px, ${dy * 0.3}px) rotate3d(${axis()}, ${turn * rnd(0.2, 0.4)}deg) scale(.9)`, easing: 'ease-in-out' },
+        { offset: late, transform: `rotate3d(${axis()}, ${-Math.sign(turn) * rnd(6, 16)}deg) scale(1.01)`, easing: 'ease-in-out' },
+        { offset: 1, transform: `rotate3d(${axis()}, ${rnd(-3, 3).toFixed(1)}deg) scale(1.015)` },
+      ], { delay, duration: dur, fill: 'both' });
+      // shadow in the creases: deep while scrunched, a faint crinkle left at the end
+      el.firstElementChild.animate([
+        { opacity: rnd(0.35, 0.6) }, { opacity: rnd(0.1, 0.3), offset: mid }, { opacity: rnd(0, 0.12) },
+      ], { delay, duration: dur, fill: 'both' });
+    });
     setTimeout(() => {
       page.style.opacity = '';
       page.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'ease-out' });
