@@ -1,7 +1,7 @@
 // Meal planner: a recipe box (with nutrition) and a week board you drag recipes onto.
 // Mouse: drag a recipe card onto a slot. Touch: drag by the grip, or tap a recipe then tap a slot.
 export default function meals(ctx) {
-  const { ROUTES, ACT, HOOKS, MONTHS, DAY_NAMES, $, $$, esc, ic, newId, load, save, store, cache, iso, fromIso, addDays, sameDay, short, weekStartOf, plannerToday, toast, rerender, saveImage, fillImages } = ctx;
+  const { ROUTES, ACT, HOOKS, MONTHS, DAY_NAMES, $, $$, esc, ic, newId, load, save, store, cache, iso, fromIso, addDays, sameDay, short, weekStartOf, plannerToday, toast, rerender, saveImage, fillImages, loadMonth, mKey } = ctx;
   const KEY = 'meals';
   const SLOTS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snack', 'Snack'], ['dinner', 'Dinner']];
   const NUTR = [['cal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g'], ['fibre', 'Fibre', 'g'], ['sugar', 'Sugar', 'g']];
@@ -17,7 +17,8 @@ export default function meals(ctx) {
       ingredients: '1 head broccoli\n150 g tofu\n1 cup cooked brown rice\nGarlic, ginger, soy sauce', steps: 'Crisp the tofu in a hot pan.\nAdd broccoli, garlic and ginger, stir-fry 4 minutes.\nSplash in soy sauce and serve over rice.' },
   ];
   const loadMeals = async () => {
-    const D = await load(KEY, { recipes: null, foods: {}, plan: {}, shop: {}, targets: { cal: 1800, protein: 70, carbs: 220, fat: 60, fibre: 28, sugar: 40 } });
+    const D = await load(KEY, { recipes: null, foods: {}, plan: {}, shop: {}, out: {}, targets: { cal: 1800, protein: 70, carbs: 220, fat: 60, fibre: 28, sugar: 40, kg: '' } });
+    D.out ??= {};
     // No built-in recipes: start empty, and clear the old samples you never edited.
     if (!D.recipes) D.recipes = [];
     if (D.recipes.some((r) => r.sample)) {
@@ -148,6 +149,8 @@ export default function meals(ctx) {
     const t = Object.fromEntries(NUTR.map(([k]) => [k, 0]));
     const day = D.plan[di] || {};
     SLOTS.forEach(([s]) => (day[s] || []).forEach((rid) => { const r = recipeOf(D, rid); if (r) NUTR.forEach(([k]) => { t[k] += Number(r[k] || 0); }); }));
+    (D.out[di] || []).forEach((o) => NUTR.forEach(([k]) => { t[k] += Number(o[k] || 0); }));
+    NUTR.forEach(([k]) => { t[k] = k === 'cal' ? Math.round(t[k]) : Math.round(t[k] * 10) / 10; });
     return t;
   };
   const thumb = (r, cls = '') => (r.img
@@ -155,6 +158,20 @@ export default function meals(ctx) {
     : `<img class="${cls}" src="img/${r.theme || 'lettuce'}.jpg" alt="">`);
   let picked = null; // tap-to-place: the recipe waiting for a slot
   let filter = 'all';
+
+  // ---------- calories burned: steps + workouts you log on End of the day ----------
+  // Estimates scaled to your weight (60 kg if you haven't set it). Steps ≈ 0.04 kcal each at 70 kg;
+  // workouts use typical MET values for the type you wrote (yoga, run, dance…).
+  const METS = [[/run|jog|sprint/, 9.8], [/hiit|crossfit|circuit|boxing|kickbox/, 8], [/cycl|bike|spin/, 7.5], [/swim/, 7], [/zumba|dance|aerobic/, 6.5], [/badminton|tennis|football|cricket|basket|sport/, 6], [/gym|weight|strength|lift/, 5], [/walk|hike|trek/, 3.8], [/pilates/, 3], [/yoga|stretch|mobility/, 2.5]];
+  const metOf = (type) => (METS.find(([re]) => re.test(String(type || '').toLowerCase())) || [0, 5])[1];
+  async function burnedOn(d, kg) {
+    const M = await loadMonth(d.getFullYear(), d.getMonth());
+    const n = d.getDate();
+    const steps = Number(M.track?.steps?.[n] || 0), mins = Number(M.track?.workout?.[n] || 0), type = M.track?.wtype?.[n] || '';
+    const fromSteps = steps * 0.04 * (kg / 70);
+    const fromWork = mins * ((metOf(type) * 3.5 * kg) / 200);
+    return { steps, mins, type, kcal: Math.round(fromSteps + fromWork), fromSteps: Math.round(fromSteps), fromWork: Math.round(fromWork) };
+  }
 
   // ---------- the page ----------
   ROUTES.meals = async (wIso) => {
@@ -164,7 +181,11 @@ export default function meals(ctx) {
     const today = new Date();
     const T = D.targets;
     const weekTotals = days.map((d) => sumDay(D, iso(d)));
+    const kg = Number(T.kg) || 60;
+    const burned = await Promise.all(days.map((d) => burnedOn(d, kg)));
     const planned = weekTotals.filter((t) => t.cal > 0);
+    const burnDays = burned.filter((b) => b.kcal > 0);
+    const avgBurn = burnDays.length ? Math.round(burnDays.reduce((a, b) => a + b.kcal, 0) / burnDays.length) : 0;
     const avg = (k) => (planned.length ? Math.round(planned.reduce((s, t) => s + t[k], 0) / planned.length) : 0);
     const list = D.recipes.filter((r) => filter === 'all' || (filter === 'fav' ? r.fav : (r.slots || []).includes(filter)));
     // Shopping list = ingredients of every recipe planned this week (each recipe once).
@@ -176,6 +197,8 @@ export default function meals(ctx) {
       title: `${short(ws)} – ${short(addDays(ws, 6))}`,
       html: `<section class="meals">
         <div class="meals-banner">
+          <div class="mb-bowls" aria-hidden="true">${[['lettuce', 'b1'], ['strawberries', 'b2'], ['avocado', 'b3'], ['broccoli', 'b4'], ['cherries', 'b5']].map(([p, c]) => `<span class="bowl ${c}" style="--img:url('img/${p}.jpg')"></span>`).join('')}
+            <img class="mb-lemon" src="img/stickers/lemon.png" alt=""><img class="mb-chilli" src="img/stickers/chilli.png" alt=""></div>
           <div class="mb-text">
             <p class="eyebrow">eat well, feel good</p>
             <h1 class="poster-title">Meal<br>planner</h1>
@@ -184,6 +207,7 @@ export default function meals(ctx) {
           <div class="mb-targets">
             <h4>Daily targets</h4>
             ${['cal', 'protein', 'fibre'].map((k) => { const n = NUTR.find((x) => x[0] === k); return `<label>${n[1]}<span><input type="number" min="0" ${ctx.bind(KEY, `targets.${k}`)} value="${T[k]}" aria-label="${n[1]} target">${n[2]}</span></label>`; }).join('')}
+            <label title="Used to estimate calories burned">My weight<span><input type="number" min="20" max="250" ${ctx.bind(KEY, 'targets.kg')} value="${esc(T.kg || '')}" placeholder="60" aria-label="My weight" data-change="meals-kg">kg</span></label>
           </div>
         </div>
 
@@ -208,7 +232,7 @@ export default function meals(ctx) {
               <a class="mh-arrow" href="#/meals/${iso(addDays(ws, -7))}" aria-label="Previous week">‹</a>
               <div><p class="eyebrow">week of</p><h2>${short(ws)} – ${short(addDays(ws, 6))}</h2></div>
               <a class="mh-arrow" href="#/meals/${iso(addDays(ws, 7))}" aria-label="Next week">›</a>
-              <div class="wb-avg"><span><b>${avg('cal')}</b> kcal</span><span><b>${avg('protein')}</b> g protein</span><span><b>${avg('fibre')}</b> g fibre</span><small>daily average</small></div>
+              <div class="wb-avg"><span><b>${avg('cal')}</b> kcal eaten</span><span class="burn"><b>${avgBurn}</b> kcal burned</span><span><b>${avg('protein')}</b> g protein</span><span><b>${avg('fibre')}</b> g fibre</span><small>daily average</small></div>
             </header>
             <div class="wb-scroll"><div class="wb-grid">
               ${days.map((d, i) => {
@@ -222,11 +246,17 @@ export default function meals(ctx) {
                     ${(D.plan[di]?.[s] || []).map((rid, j) => { const r = recipeOf(D, rid); return r ? `<div class="meal-chip" data-day="${di}" data-slot="${s}" data-j="${j}" data-rid="${rid}" style="--bg:url('${r.img ? '' : `img/${r.theme || 'lettuce'}.jpg`}')">
                       <button class="mc-name" data-act="recipe-view" data-rid="${rid}">${esc(r.name)}</button><small>${r.cal || 0} kcal</small>
                       <button class="x" data-act="meal-remove" data-day="${di}" data-slot="${s}" data-j="${j}" aria-label="Remove">×</button></div>` : ''; }).join('')}
+                    ${(D.out[di] || []).filter((o) => o.slot === s).map((o) => `<div class="meal-chip out" data-out="${o.id}">
+                      <button class="mc-name" data-act="out-edit" data-day="${di}" data-id="${o.id}">${ic('bag')}${esc(o.name)}</button><small>${Math.round(o.cal || 0)} kcal${o.paid ? ` · ${ctx.S.currency || '₹'}${Number(o.paid).toLocaleString()}` : ''}</small>
+                      <button class="x" data-act="out-del" data-day="${di}" data-id="${o.id}" aria-label="Remove">×</button></div>`).join('')}
                   </div>`).join('')}
+                  <button class="ate-out" data-act="out-add" data-day="${di}">${ic('plus')}Ate out</button>
                   <div class="wb-total ${tot.cal > T.cal * 1.1 ? 'over' : tot.cal >= T.cal * 0.85 ? 'good' : ''}">
                     <div class="kcal-bar"><i style="width:${pct * 100}%"></i></div>
-                    <span><b>${tot.cal}</b>/${T.cal} kcal</span>
+                    <span><b>${tot.cal}</b>/${T.cal} kcal eaten</span>
                     <span>P ${tot.protein} g · F ${tot.fibre} g</span>
+                    ${burned[i].kcal ? `<a class="burn-line" href="#/eve/${di}" title="${[burned[i].steps ? `${burned[i].steps.toLocaleString()} steps ≈ ${burned[i].fromSteps} kcal` : '', burned[i].mins ? `${burned[i].mins} min ${esc(burned[i].type || 'workout')} ≈ ${burned[i].fromWork} kcal` : ''].filter(Boolean).join(' · ')}">${ic('flame')}<span>−${burned[i].kcal} burned</span></a>
+                    <span class="net">Net <b>${tot.cal - burned[i].kcal}</b> kcal</span>` : `<a class="burn-line none" href="#/eve/${di}">${ic('flame')}<span>log steps / workout</span></a>`}
                   </div>
                 </div>`;
   }).join('')}
@@ -241,7 +271,7 @@ export default function meals(ctx) {
         </div>
       </section>`,
       decor: 'meals',
-      after() { fillImages(view()); },
+      after() { fillImages(view()); if (!opened) { opened = true; unCrumple(); } },
     };
   };
   const view = () => $('#view');
@@ -340,6 +370,109 @@ export default function meals(ctx) {
     save(KEY);
     el.closest('li').classList.toggle('done', el.checked);
   };
+
+  // ---------- eaten out: a quick entry with calories (and what you paid, which goes to spending) ----------
+  ACT['meals-kg'] = () => rerender();
+  ACT['out-add'] = (el) => outForm(el.dataset.day, null);
+  ACT['out-edit'] = async (el) => { const D = await loadMeals(); outForm(el.dataset.day, (D.out[el.dataset.day] || []).find((o) => o.id === el.dataset.id)); };
+  function outForm(di, o) {
+    const x = o || { name: '', slot: (() => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 18 ? 'snack' : 'dinner'; })(), cal: '', protein: '', fibre: '', paid: '' };
+    const d = fromIso(di);
+    dlg().innerHTML = `<div class="dlg-body out-form" data-day="${di}" data-id="${o?.id || ''}">
+      <header><h2>${o ? 'Edit' : 'Ate out'} <small>${DAY_NAMES[d.getDay()]}, ${short(d)}</small></h2><button class="x big" type="button" data-act="dlg-close" aria-label="Close">${ic('x')}</button></header>
+      <label class="mini-label">What did you have?</label><input id="oName" value="${esc(x.name)}" placeholder="Masala dosa at the cafe">
+      <label class="mini-label">Meal</label>
+      <div class="slot-pick">${SLOTS.map(([sl, label]) => `<label><input type="radio" name="oSlot" value="${sl}" ${x.slot === sl ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
+      <div class="out-nums">
+        <label class="mini-label">Calories<input id="oCal" type="number" min="0" inputmode="numeric" value="${esc(x.cal)}" placeholder="kcal"></label>
+        <label class="mini-label">Protein<input id="oPro" type="number" min="0" step="any" inputmode="decimal" value="${esc(x.protein)}" placeholder="g"></label>
+        <label class="mini-label">Fibre<input id="oFib" type="number" min="0" step="any" inputmode="decimal" value="${esc(x.fibre)}" placeholder="g"></label>
+        <label class="mini-label">Paid<input id="oPaid" type="number" min="0" step="any" inputmode="decimal" value="${esc(x.paid)}" placeholder="${ctx.S.currency || '₹'}"></label>
+      </div>
+      <p class="hint">Not sure of the calories? A rough guess is fine. Many restaurant apps show them. If you add what you paid, it goes into that day's spending as Food.</p>
+      <footer><button class="btn primary" data-act="out-save">${ic('check')}Save</button></footer>
+    </div>`;
+    if (!dlg().open) dlg().showModal();
+    $('#oName').focus();
+  }
+  async function setOutSpend(di, o, paid) {
+    const d = fromIso(di);
+    const M = await loadMonth(d.getFullYear(), d.getMonth());
+    if (o.exId) M.budget.items = M.budget.items.filter((it) => it.id !== o.exId);
+    delete o.exId;
+    if (paid > 0) { o.exId = newId(); M.budget.items.push({ id: o.exId, d: d.getDate(), item: `${o.name} (ate out)`, cat: 'food', amt: paid }); }
+    save(mKey(d.getFullYear(), d.getMonth()));
+  }
+  ACT['out-save'] = async () => {
+    const box = $('.out-form');
+    const name = $('#oName').value.trim();
+    if (!name) { toast('What did you have?'); $('#oName').focus(); return; }
+    const di = box.dataset.day;
+    const D = await loadMeals();
+    const list = (D.out[di] ??= []);
+    let o = list.find((x) => x.id === box.dataset.id);
+    if (!o) { o = { id: newId() }; list.push(o); }
+    Object.assign(o, { name, slot: $('input[name=oSlot]:checked')?.value || 'lunch', cal: Number($('#oCal').value) || 0, protein: Number($('#oPro').value) || 0, fibre: Number($('#oFib').value) || 0 });
+    const paid = Number($('#oPaid').value) || 0;
+    if (paid !== Number(o.paid || 0) || (paid && !o.exId)) await setOutSpend(di, o, paid);
+    o.paid = paid || '';
+    save(KEY);
+    dlg().close();
+    rerender();
+  };
+  ACT['out-del'] = async (el) => {
+    const D = await loadMeals();
+    const list = D.out[el.dataset.day] || [];
+    const o = list.find((x) => x.id === el.dataset.id);
+    if (!o || !confirm(`Remove "${o.name}"?${o.exId ? ' Its spending will be removed too.' : ''}`)) return;
+    if (o.exId) await setOutSpend(el.dataset.day, o, 0);
+    D.out[el.dataset.day] = list.filter((x) => x !== o);
+    save(KEY);
+    rerender();
+  };
+
+  // ---------- opening: a crumpled lettuce leaf springs open into the page ----------
+  let opened = false;
+  addEventListener('hashchange', () => { if (!location.hash.startsWith('#/meals')) opened = false; });
+  function unCrumple() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const page = $('.meals');
+    if (!page) return;
+    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crumple" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="0.028" numOctaves="3" seed="3" result="c"/><feDiffuseLighting in="c" surfaceScale="7" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="38"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter></svg>`);
+    const disp = $('#crumple feDisplacementMap');
+    const shade = $('#crumple feComposite');
+    const r = $('#view').getBoundingClientRect();
+    const leaf = document.createElement('div');
+    leaf.className = 'lettuce-open';
+    leaf.style.cssText = `left:${r.left}px;width:${r.width}px`;
+    leaf.innerHTML = '<i></i>';
+    document.body.append(leaf);
+    page.style.opacity = '0';
+    // jagged ball → full sheet: same number of points so the shape can morph.
+    const ball = 'polygon(50% 18%, 62% 22%, 74% 30%, 79% 44%, 76% 58%, 70% 70%, 57% 80%, 44% 79%, 31% 72%, 23% 58%, 22% 43%, 30% 29%, 40% 21%)';
+    const sheet = 'polygon(50% 0%, 75% 0%, 100% 0%, 100% 35%, 100% 65%, 100% 100%, 65% 100%, 35% 100%, 0% 100%, 0% 65%, 0% 35%, 0% 0%, 25% 0%)';
+    const T = 1500, OPEN = T * 0.75;
+    leaf.animate([
+      { clipPath: ball, transform: 'scale(.26) rotate(-50deg)', easing: 'ease-out' },
+      { clipPath: ball, transform: 'scale(.33) rotate(-30deg)', offset: 0.22, easing: 'cubic-bezier(.3,.7,.2,1)' },
+      { clipPath: sheet, transform: 'scale(1) rotate(0deg)' },
+    ], { duration: OPEN, fill: 'forwards' });
+    const t0 = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / OPEN);
+      const crush = (1 - Math.max(0, (k - 0.15) / 0.85)) ** 2; // stays crumpled for a beat, then smooths out
+      disp.setAttribute('scale', String(Math.round(120 * crush)));
+      shade.setAttribute('k1', (1.25 * crush).toFixed(3));
+      shade.setAttribute('k3', (1 - crush).toFixed(3));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => {
+      page.style.opacity = '';
+      page.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
+      leaf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => leaf.remove();
+    }, OPEN * 0.95);
+  }
 
   // ---------- recipe view & edit (dialog) ----------
   const dlg = () => $('#dlg');

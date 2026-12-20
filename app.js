@@ -57,6 +57,8 @@ const ICON = {
   bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 20.5h6M8 7.5c2-3 6-3 8 0M12 4v3.5"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4.5h6V7M3 12.5h18"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bag: '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10V6.5a3 3 0 016 0V10"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.5 2 1.6 3 2.6 3.4C12.4 7 13 4.6 14.6 3c.2 3.1 3.9 5.6 3.9 11.2 0 3.9-2.6 6.8-6.5 6.8z"/><path d="M12 21c-1.6 0-2.8-1.1-2.8-2.7 0-1.9 1.6-2.6 2.2-4.3 1 .9 3.4 2 3.4 4.3 0 1.6-1.2 2.7-2.8 2.7z"/>',
   gift: '<rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M3.5 13h17M12 9v11.5M12 9C9 9 7 4 9.5 4S12 9 12 9zM12 9c3 0 5-5 2.5-5S12 9 12 9z"/>',
   people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2a5 5 0 0 1 5.5 5.3"/>',
   pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -2153,5 +2155,5 @@ const ctx = {
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=33`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=36`).then((mod) => mod.default(ctx))));
 boot();
