@@ -1246,11 +1246,9 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 .out-form h2 small { display: block; font: 600 .8rem var(--sans); color: var(--muted); }
 @media (max-width: 520px) { .out-form .out-nums { grid-template-columns: 1fr 1fr; } }
 
-/* lettuce opening: a scrunched-up lettuce bursts open (pieces built in meals.js), then fills the screen */
+/* lettuce opening: a crumpled lettuce head unfolds and spreads over the whole screen */
 .lettuce-open { position: fixed; inset: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
-.crush { position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; }
-.shard { position: absolute; inset: 0; background: url(img/lettuce-head.webp) no-repeat 0 0 / 100% 100%; will-change: transform; }
-.shard b { position: absolute; inset: 0; background: #1d3a10; opacity: 0; -webkit-mask: url(img/lettuce-head.webp) no-repeat 0 0 / 100% 100%; mask: url(img/lettuce-head.webp) no-repeat 0 0 / 100% 100%; }
+.lettuce-open img { height: auto; will-change: transform, filter; transform-origin: 50% 50%; }
 
 /* v38: vision board sizes (desktop, phone wallpaper, Instagram story/post, square) */
 .vb-stage { display: grid; place-items: center; margin: 0 0 .6rem; }

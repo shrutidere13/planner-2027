@@ -434,79 +434,60 @@ export default function meals(ctx) {
   // ---------- opening: a crumpled lettuce leaf springs open into the page ----------
   let opened = false;
   addEventListener('hashchange', () => { if (!location.hash.startsWith('#/meals')) opened = false; });
-  // Like the crumpled-paper reference: the lettuce starts scrunched into a lumpy ball with bits
-  // sticking out, then bursts open towards you, every piece springing out on its own timing,
-  // still a little crinkled, until it fills the screen and dissolves into the page.
-  // The pieces are cut at random, so it never opens the same way twice.
+  // Like a crumpled paper ball being pulled open, but a lettuce head: it opens in uneven tugs,
+  // tilting as it goes, the creases relax, then it spreads over the whole screen and dissolves
+  // into the page.
   function unCrumple() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const page = $('.meals');
     if (!page) return;
-    const W = Math.round(Math.min(innerWidth * 0.7, innerHeight * 0.6, 460));
-    const H = Math.round(W * (484 / 520));
-    const rnd = (a, b) => a + Math.random() * (b - a);
-    const sign = () => (Math.random() < 0.5 ? -1 : 1);
-    const axis = () => `${rnd(-1, 1).toFixed(2)}, ${rnd(-1, 1).toFixed(2)}, ${rnd(-0.5, 0.5).toFixed(2)}`;
-    // a wobbly grid, each cell cut into two triangles along a random diagonal
-    const N = 4, pts = [];
-    for (let j = 0; j <= N; j++) {
-      pts.push([]);
-      for (let i = 0; i <= N; i++) {
-        const inner = i > 0 && i < N && j > 0 && j < N;
-        pts[j].push([i / N * 100 + (inner ? rnd(-8, 8) : 0), j / N * 100 + (inner ? rnd(-8, 8) : 0)]);
-      }
-    }
-    const tris = [];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const A = pts[j][i], B = pts[j][i + 1], C = pts[j + 1][i + 1], D = pts[j + 1][i];
-      if (Math.random() < 0.5) tris.push([A, B, C], [A, C, D]); else tris.push([A, B, D], [B, C, D]);
-    }
+    // Browsers don't redraw an SVG filter when its numbers change, so build the crumple levels
+    // up front and step through them (LV = tight ball … 1 = nearly flat).
+    const LV = 12;
+    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true">${Array.from({ length: LV }, (_, i) => { const c = (i + 1) / LV; const e = c ** 1.3; return `<filter id="crumple-${i + 1}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(120 * e)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="${(0.012 + 0.016 * c).toFixed(4)}" numOctaves="2" seed="5" result="c"/><feDiffuseLighting in="c" surfaceScale="${(3 + 9 * c).toFixed(1)}" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="42"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="${(1.35 * e).toFixed(3)}" k2="0" k3="${(1 - e).toFixed(3)}" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter>`; }).join('')}</svg>`);
     const stage = document.createElement('div');
     stage.className = 'lettuce-open';
-    stage.style.setProperty('--w', `${W}px`);
-    stage.style.setProperty('--h', `${H}px`);
-    stage.innerHTML = `<div class="crush">${tris.map((t) => {
-      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
-      return `<div class="shard" data-c="${cx},${cy}" style="clip-path:polygon(${t.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(',')});transform-origin:${cx.toFixed(1)}% ${cy.toFixed(1)}%"><b></b></div>`;
-    }).join('')}</div>`;
+    stage.innerHTML = '<img src="img/lettuce-head.webp" alt="">';
     document.body.append(stage);
+    const leaf = stage.firstChild;
     page.style.opacity = '0';
-    const T = 2600;
-    const crush = $('.crush', stage);
-    const cover = (Math.hypot(innerWidth, innerHeight) / Math.min(W, H)) * 1.7;
-    // the whole ball: tossed in, squeezed once, bursts open, then rushes at the screen
-    crush.animate([
-      { offset: 0, transform: 'scale(.3) rotate(-24deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.3)' },
-      { offset: 0.08, transform: 'scale(.66) rotate(-6deg) rotateX(14deg)', opacity: 1, easing: 'ease-in-out' },
-      { offset: 0.17, transform: 'scale(.58) rotate(-11deg) rotateY(-12deg)', easing: 'cubic-bezier(.15,.8,.3,1)' },
-      { offset: 0.4, transform: 'scale(.97) rotate(4deg) rotateX(-8deg) rotateY(6deg)', easing: 'ease-in-out' },
-      { offset: 0.6, transform: 'scale(1) rotate(-1.5deg) rotateY(-3deg)', easing: 'ease-in-out' },
-      { offset: 0.7, transform: 'scale(1) rotate(0deg)', easing: 'cubic-bezier(.55,0,.4,1)' },
-      { offset: 1, transform: `scale(${cover}) rotate(-5deg)` },
-    ], { duration: T, fill: 'forwards' });
-    // every piece springs out on its own: scrunched in, tugged, overshoots, settles still crinkled
-    stage.querySelectorAll('.shard').forEach((el) => {
-      const [cx, cy] = el.dataset.c.split(',').map(Number);
-      const dx = (50 - cx) / 100 * W * rnd(0.5, 0.85), dy = (50 - cy) / 100 * H * rnd(0.5, 0.85);
-      const turn = sign() * rnd(110, 175);
-      const mid = rnd(0.32, 0.5), late = rnd(0.68, 0.82);
-      const delay = T * rnd(0.12, 0.26), dur = T * rnd(0.38, 0.52);
-      el.animate([
-        { offset: 0, transform: `translate(${dx}px, ${dy}px) rotate3d(${axis()}, ${turn}deg) scale(.6)`, easing: 'cubic-bezier(.2,.75,.3,1)' },
-        { offset: mid, transform: `translate(${dx * 0.3}px, ${dy * 0.3}px) rotate3d(${axis()}, ${turn * rnd(0.2, 0.4)}deg) scale(.9)`, easing: 'ease-in-out' },
-        { offset: late, transform: `rotate3d(${axis()}, ${-Math.sign(turn) * rnd(6, 16)}deg) scale(1.01)`, easing: 'ease-in-out' },
-        { offset: 1, transform: `rotate3d(${axis()}, ${rnd(-3, 3).toFixed(1)}deg) scale(1.015)` },
-      ], { delay, duration: dur, fill: 'both' });
-      // shadow in the creases: deep while scrunched, a faint crinkle left at the end
-      el.firstElementChild.animate([
-        { opacity: rnd(0.35, 0.6) }, { opacity: rnd(0.1, 0.3), offset: mid }, { opacity: rnd(0, 0.12) },
-      ], { delay, duration: dur, fill: 'both' });
-    });
+    const T = 2300;
+    const size = Math.min(innerWidth * 0.78, innerHeight * 0.7, 520);
+    const cover = (Math.hypot(innerWidth, innerHeight) / size) * 1.55; // big enough that the leaves fill every corner
+    // [time, scaleX, scaleY, rotate, tiltX, tiltY, crumple 0–1, easing into the next step]
+    const K = [
+      [0, 0.12, 0.1, -80, 0, 0, 1, 'cubic-bezier(.2,.9,.3,1.2)'],
+      [0.09, 0.28, 0.25, -52, 8, -6, 1, 'ease-in-out'],
+      [0.15, 0.27, 0.26, -50, 6, -4, 1, 'cubic-bezier(.2,.8,.3,1)'], // first tug: pulled out sideways
+      [0.25, 0.43, 0.33, -38, 22, -18, 0.78, 'ease-in-out'],
+      [0.31, 0.42, 0.37, -35, 16, -12, 0.74, 'cubic-bezier(.2,.8,.3,1)'], // second tug: the other way
+      [0.42, 0.58, 0.6, -20, -14, 16, 0.5, 'ease-in-out'],
+      [0.47, 0.6, 0.58, -18, -10, 12, 0.47, 'cubic-bezier(.2,.8,.3,1)'], // third tug: nearly open
+      [0.58, 0.84, 0.8, -6, 8, -6, 0.2, 'cubic-bezier(.3,.7,.3,1)'],
+      [0.66, 0.99, 0.98, 2, 0, 0, 0.05, 'ease-out'],
+      [0.72, 1, 1, 0, 0, 0, 0, 'cubic-bezier(.55,0,.45,1)'], // lies flat for a beat, then spreads out
+      [1, cover, cover, -8, 0, 0, 0, ''],
+    ];
+    leaf.style.width = `${size}px`;
+    leaf.animate(K.map(([offset, sx, sy, rot, tx, ty, , easing]) => ({ offset, transform: `rotateX(${tx}deg) rotateY(${ty}deg) rotate(${rot}deg) scale(${sx}, ${sy})`, ...(easing ? { easing } : {}), ...(offset === 0 ? { opacity: 0 } : offset <= 0.09 ? { opacity: 1 } : {}) })), { duration: T, fill: 'forwards' });
+    // crumple level follows the same steps, easing out within each step
+    const crushAt = (k) => { for (let i = 1; i < K.length; i++) { const t1 = K[i][0], t0 = K[i - 1][0]; if (k <= t1) { const u = (k - t0) / (t1 - t0 || 1); return K[i - 1][6] + (K[i][6] - K[i - 1][6]) * (1 - (1 - u) ** 2); } } return 0; };
+    let lvl = -1;
+    const setLevel = (n) => { if (n === lvl) return; lvl = n; leaf.style.filter = `${n ? `url(#crumple-${n}) ` : ''}drop-shadow(0 22px 30px rgba(25, 60, 15, .3))`; };
+    setLevel(LV);
+    const t0 = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / T);
+      setLevel(Math.ceil(crushAt(k) * LV - 0.15));
+      if (k < 1 && stage.isConnected) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // once the leaves cover the screen, dissolve them into the page
     setTimeout(() => {
       page.style.opacity = '';
-      page.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'ease-out' });
-      stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).onfinish = () => stage.remove();
-    }, T * 0.94);
+      page.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+      stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' }).onfinish = () => stage.remove();
+    }, T * 0.93);
   }
 
   // ---------- recipe view & edit (dialog) ----------
