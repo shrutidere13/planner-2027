@@ -2142,8 +2142,17 @@ async function afterSignIn() {
     if (!S.owner && user.displayName) { S.owner = user.displayName; save('settings'); }
   } catch (err) {
     console.error(err);
-    authError = err.code === 'permission-denied' ? 'This Google account does not have access to this planner.' : 'Could not open your planner. Check your internet connection.';
-    if (!DEMO) await fb.au.signOut(fb.auth);
+    if (err.code === 'permission-denied') {
+      authError = 'This Google account does not have access to this planner.';
+      if (!DEMO) await fb.au.signOut(fb.auth);
+      return;
+    }
+    // Only a connection problem: keep the person signed in and try again shortly.
+    authError = 'Could not open your planner. Trying again...';
+    const who = user;
+    user = null;
+    showSignin();
+    if (!DEMO) retryTimer = setTimeout(() => { if (fb.auth.currentUser && fb.auth.currentUser.uid === who?.uid) onUser(fb.auth.currentUser); }, 4000);
     return;
   }
   buildMenu();
@@ -2154,23 +2163,39 @@ async function boot() {
   showSignin();
   if (DEMO || !CONFIGURED) return;
   try { await initFirebase(); } catch (err) { console.error(err); toast('Could not reach Firebase. Check your internet connection.'); return; }
-  fb.au.onAuthStateChanged(fb.auth, async (u) => {
-    S = null;
-    cache.clear();
-    isAdmin = !!u && ADMINS.includes(normEmail(u.email));
-    if (u && !isAdmin) {
-      let invited = false;
-      try { invited = u.emailVerified && await access.check(u); } catch (err) { console.error(err); }
-      if (!invited) {
+  fb.au.onAuthStateChanged(fb.auth, onUser);
+  // If the invite check could not run (no connection yet), try again once the phone is back online.
+  addEventListener('online', () => { if (!user && fb.auth.currentUser) onUser(fb.auth.currentUser); });
+}
+let retryTimer = 0;
+async function onUser(u) {
+  clearTimeout(retryTimer);
+  S = null;
+  cache.clear();
+  isAdmin = !!u && ADMINS.includes(normEmail(u.email));
+  if (u && !isAdmin) {
+    let invited = false;
+    try { invited = u.emailVerified && await access.check(u); } catch (err) {
+      console.error(err);
+      // A failed check is not the same as "not invited". An installed app often opens before the
+      // phone is online, so stay signed in and try again instead of signing the person out.
+      if (err?.code !== 'permission-denied') {
         user = null;
-        authError = `${u.email} hasn't been invited to this planner. Ask the admin to add this email.`;
-        await fb.au.signOut(fb.auth);
+        authError = 'Could not reach your planner. Trying again...';
+        showSignin();
+        retryTimer = setTimeout(() => { if (fb.auth.currentUser?.uid === u.uid) onUser(fb.auth.currentUser); }, 4000);
         return;
       }
     }
-    user = u;
-    if (u) { authError = ''; afterSignIn(); } else showSignin();
-  });
+    if (!invited) {
+      user = null;
+      authError = `${u.email} hasn't been invited to this planner. Ask the admin to add this email.`;
+      await fb.au.signOut(fb.auth);
+      return;
+    }
+  }
+  user = u;
+  if (u) { authError = ''; afterSignIn(); } else showSignin();
 }
 // ---------- modules: each chapter's newer pages live in ./modules ----------
 const ctx = {
