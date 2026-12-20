@@ -434,54 +434,60 @@ export default function meals(ctx) {
   // ---------- opening: a crumpled lettuce leaf springs open into the page ----------
   let opened = false;
   addEventListener('hashchange', () => { if (!location.hash.startsWith('#/meals')) opened = false; });
-  // Like a crumpled paper ball opening up, but a lettuce head: it unfolds in two jolts,
-  // holds for a beat, then grows and fades away into the page.
+  // Like a crumpled paper ball being pulled open, but a lettuce head: it opens in uneven tugs,
+  // tilting as it goes, the creases relax, then it spreads over the whole screen and dissolves
+  // into the page.
   function unCrumple() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const page = $('.meals');
     if (!page) return;
-    // Browsers don't redraw an SVG filter when its numbers change, so build a few levels of
-    // crumpling up front and step through them (8 = tight ball … 1 = nearly flat).
-    const LV = 8;
-    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true">${Array.from({ length: LV }, (_, i) => { const c = (i + 1) / LV; return `<filter id="crumple-${i + 1}" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(95 * c)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="3" seed="4" result="c"/><feDiffuseLighting in="c" surfaceScale="9" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="40"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="${(1.3 * c).toFixed(3)}" k2="0" k3="${(1 - c).toFixed(3)}" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter>`; }).join('')}</svg>`);
-    const r = $('#view').getBoundingClientRect();
+    // Browsers don't redraw an SVG filter when its numbers change, so build the crumple levels
+    // up front and step through them (LV = tight ball … 1 = nearly flat).
+    const LV = 12;
+    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true">${Array.from({ length: LV }, (_, i) => { const c = (i + 1) / LV; const e = c ** 1.3; return `<filter id="crumple-${i + 1}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(120 * e)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="${(0.012 + 0.016 * c).toFixed(4)}" numOctaves="2" seed="5" result="c"/><feDiffuseLighting in="c" surfaceScale="${(3 + 9 * c).toFixed(1)}" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="42"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="${(1.35 * e).toFixed(3)}" k2="0" k3="${(1 - e).toFixed(3)}" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter>`; }).join('')}</svg>`);
     const stage = document.createElement('div');
     stage.className = 'lettuce-open';
-    stage.style.cssText = `left:${r.left}px;width:${r.width}px`;
     stage.innerHTML = '<img src="img/lettuce-head.webp" alt="">';
     document.body.append(stage);
     const leaf = stage.firstChild;
     page.style.opacity = '0';
-    const T = 1800;
-    // how crumpled it is (1 = tight ball, 0 = flat), in steps like paper being pulled open
-    const CR = [[0, 1], [0.16, 1], [0.34, 0.62], [0.42, 0.58], [0.6, 0.18], [0.7, 0]];
-    const crushAt = (k) => { for (let i = 1; i < CR.length; i++) { const [t1, c1] = CR[i], [t0, c0] = CR[i - 1]; if (k <= t1) { const u = (k - t0) / (t1 - t0); return c0 + (c1 - c0) * (1 - (1 - u) ** 2); } } return 0; };
-    leaf.animate([
-      { transform: 'scale(.18, .16) rotate(-60deg)', opacity: 0 },
-      { transform: 'scale(.3, .26) rotate(-38deg)', opacity: 1, offset: 0.1 },
-      { transform: 'scale(.31, .27) rotate(-36deg)', offset: 0.16 },
-      { transform: 'scale(.55, .5) rotate(-16deg)', offset: 0.34 },
-      { transform: 'scale(.57, .53) rotate(-14deg)', offset: 0.42 },
-      { transform: 'scale(.94, .92) rotate(4deg)', offset: 0.6 },
-      { transform: 'scale(1) rotate(0deg)', offset: 0.7 },
-      { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.8 },
-      { transform: 'scale(2.8) rotate(-6deg)', opacity: 0 },
-    ].map((f, i, all) => (i < all.length - 1 ? { easing: i === all.length - 2 ? 'cubic-bezier(.5,0,.75,0)' : 'cubic-bezier(.25,.8,.35,1)', ...f } : f)), { duration: T, fill: 'forwards' });
-    const t0 = performance.now();
+    const T = 2300;
+    const size = Math.min(innerWidth * 0.78, innerHeight * 0.7, 520);
+    const cover = (Math.hypot(innerWidth, innerHeight) / size) * 1.55; // big enough that the leaves fill every corner
+    // [time, scaleX, scaleY, rotate, tiltX, tiltY, crumple 0–1, easing into the next step]
+    const K = [
+      [0, 0.12, 0.1, -80, 0, 0, 1, 'cubic-bezier(.2,.9,.3,1.2)'],
+      [0.09, 0.28, 0.25, -52, 8, -6, 1, 'ease-in-out'],
+      [0.15, 0.27, 0.26, -50, 6, -4, 1, 'cubic-bezier(.2,.8,.3,1)'], // first tug: pulled out sideways
+      [0.25, 0.43, 0.33, -38, 22, -18, 0.78, 'ease-in-out'],
+      [0.31, 0.42, 0.37, -35, 16, -12, 0.74, 'cubic-bezier(.2,.8,.3,1)'], // second tug: the other way
+      [0.42, 0.58, 0.6, -20, -14, 16, 0.5, 'ease-in-out'],
+      [0.47, 0.6, 0.58, -18, -10, 12, 0.47, 'cubic-bezier(.2,.8,.3,1)'], // third tug: nearly open
+      [0.58, 0.84, 0.8, -6, 8, -6, 0.2, 'cubic-bezier(.3,.7,.3,1)'],
+      [0.66, 0.99, 0.98, 2, 0, 0, 0.05, 'ease-out'],
+      [0.72, 1, 1, 0, 0, 0, 0, 'cubic-bezier(.55,0,.45,1)'], // lies flat for a beat, then spreads out
+      [1, cover, cover, -8, 0, 0, 0, ''],
+    ];
+    leaf.style.width = `${size}px`;
+    leaf.animate(K.map(([offset, sx, sy, rot, tx, ty, , easing]) => ({ offset, transform: `rotateX(${tx}deg) rotateY(${ty}deg) rotate(${rot}deg) scale(${sx}, ${sy})`, ...(easing ? { easing } : {}), ...(offset === 0 ? { opacity: 0 } : offset <= 0.09 ? { opacity: 1 } : {}) })), { duration: T, fill: 'forwards' });
+    // crumple level follows the same steps, easing out within each step
+    const crushAt = (k) => { for (let i = 1; i < K.length; i++) { const t1 = K[i][0], t0 = K[i - 1][0]; if (k <= t1) { const u = (k - t0) / (t1 - t0 || 1); return K[i - 1][6] + (K[i][6] - K[i - 1][6]) * (1 - (1 - u) ** 2); } } return 0; };
     let lvl = -1;
-    const setLevel = (n) => { if (n === lvl) return; lvl = n; leaf.style.filter = `${n ? `url(#crumple-${n}) ` : ''}drop-shadow(0 18px 28px rgba(30, 70, 20, .28))`; };
+    const setLevel = (n) => { if (n === lvl) return; lvl = n; leaf.style.filter = `${n ? `url(#crumple-${n}) ` : ''}drop-shadow(0 22px 30px rgba(25, 60, 15, .3))`; };
     setLevel(LV);
+    const t0 = performance.now();
     const tick = (now) => {
       const k = Math.min(1, (now - t0) / T);
-      setLevel(Math.round(crushAt(k) * LV));
+      setLevel(Math.ceil(crushAt(k) * LV - 0.15));
       if (k < 1 && stage.isConnected) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    // once the leaves cover the screen, dissolve them into the page
     setTimeout(() => {
       page.style.opacity = '';
-      page.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
-      stage.animate([{ backgroundColor: getComputedStyle(stage).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 420, fill: 'forwards' }).onfinish = () => setTimeout(() => stage.remove(), 60);
-    }, T * 0.8);
+      page.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+      stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' }).onfinish = () => stage.remove();
+    }, T * 0.93);
   }
 
   // ---------- recipe view & edit (dialog) ----------
