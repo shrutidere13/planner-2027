@@ -1393,3 +1393,14 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
   .vb-board { width: min(100%, calc((100svh - 230px) * var(--arn, 1.78))); }
   .vb-board.size-desktop { width: 100%; }
 }
+
+/* passphrase screens (encryption) */
+.vault-card .eyebrow { overflow-wrap: anywhere; }
+.vault-in { display: block; width: 100%; margin: 0 0 .7rem; padding: .8rem 1rem; border: 1.5px solid #EAD7DE; border-radius: 14px; font: inherit; background: #fff; }
+.vault-in:focus { outline: 2px solid #F4A6C1; border-color: #D6246E; }
+.vault-code-in { text-transform: uppercase; letter-spacing: .12em; font-family: 'Courier New', ui-monospace, monospace; text-align: center; }
+.vault-card .btn.big { width: 100%; justify-content: center; margin-top: .3rem; }
+.vault-code { margin: .4rem 0 .8rem; padding: 1rem; border: 2px dashed #D6246E; border-radius: 14px; background: #FFF4F6; font: 700 clamp(1rem, .8rem + 1vw, 1.35rem) 'Courier New', ui-monospace, monospace; letter-spacing: .08em; color: #8E1430; overflow-wrap: anywhere; user-select: all; }
+.vault-ok { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 1rem 0 .4rem; font-weight: 600; font-size: .9rem; }
+.linkish { display: block; margin: .9rem auto 0; border: 0; background: none; color: #D6246E; font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; }
+.linkish.small { font-size: .78rem; color: var(--muted); }

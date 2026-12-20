@@ -287,27 +287,257 @@ const access = {
     return true;
   },
 };
-const store = {
-  async get(key) {
-    if (DEMO) { try { return JSON.parse(localStorage.getItem(DEMO_PREFIX + key) || 'null'); } catch { return null; } }
-    const snap = await fb.fs.getDoc(pageDoc(key));
+const ACT_EXTRA = {};
+// ---------- encryption: each planner is locked with a key only its owner holds ----------
+// A random key locks every page before it is saved. That key is stored in the database only in
+// locked form: once with the person's passphrase and once with their recovery code. Nobody else,
+// the admin included, can open it. Each device remembers the unlocked key until sign-out.
+const VAULT_DEMO = 'planner4-vault:';
+const KDF_ROUNDS = 600000;
+let dk = null; // this session's unlocked key
+const te = new TextEncoder();
+const td = new TextDecoder();
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+const toB64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+const fromB64 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+const packBytes = (u8) => (DEMO ? toB64(u8) : fb.fs.Bytes.fromUint8Array(u8));
+const unpackBytes = (x) => (typeof x === 'string' ? fromB64(x) : x.toUint8Array());
+const docTag = (key) => te.encode(`${user.uid}/${key}`); // ties each locked page to its owner and its name
+async function sealDoc(key, data) {
+  const iv = rand(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: docTag(key) }, dk, te.encode(JSON.stringify(data))));
+  return { enc: 1, iv: packBytes(iv), ct: packBytes(ct) };
+}
+async function openDoc(key, doc) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpackBytes(doc.iv), additionalData: docTag(key) }, dk, unpackBytes(doc.ct));
+  return JSON.parse(td.decode(pt));
+}
+async function kek(secret, salt, rounds) {
+  const base = await crypto.subtle.importKey('raw', te.encode(secret), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: rounds, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function lockKey(raw, secret) {
+  const salt = rand(16), iv = rand(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await kek(secret, salt, KDF_ROUNDS), raw));
+  return { salt: packBytes(salt), iv: packBytes(iv), ct: packBytes(ct), rounds: KDF_ROUNDS };
+}
+async function unlockKey(box, secret) { // throws if the secret is wrong
+  const k = await kek(secret, unpackBytes(box.salt), box.rounds);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpackBytes(box.iv) }, k, unpackBytes(box.ct)));
+}
+const useKey = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newRecoveryCode = () => [...rand(20)].map((x) => CODE_ABC[x % 32]).join('').match(/.{4}/g).join('-');
+const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const vaultRef = () => fb.fs.doc(fb.db, 'planners', user.uid, 'vault', 'key');
+const vault = {
+  async get() {
+    if (DEMO) return JSON.parse(localStorage.getItem(VAULT_DEMO + user.uid) || 'null');
+    const snap = await fb.fs.getDoc(vaultRef());
     return snap.exists() ? snap.data() : null;
   },
+  async set(v) {
+    if (DEMO) { localStorage.setItem(VAULT_DEMO + user.uid, JSON.stringify(v)); return; }
+    await fb.fs.setDoc(vaultRef(), v);
+  },
+};
+// This device's memory of the unlocked key (kept as a key that can't be copied out).
+const devKeys = {
+  db: null,
+  open() {
+    this.db ||= new Promise((res, rej) => {
+      const r = indexedDB.open('planner-keys', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('keys');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return this.db;
+  },
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('keys', mode);
+      const q = fn(t.objectStore('keys'));
+      t.oncomplete = () => res(q?.result);
+      t.onerror = () => rej(t.error);
+    });
+  },
+  get(uid) { return this.run('readonly', (st) => st.get(uid)).catch(() => null); },
+  put(uid, k) { return this.run('readwrite', (st) => st.put(k, uid)).catch(console.error); },
+  del(uid) { return uid ? this.run('readwrite', (st) => st.delete(uid)).catch(console.error) : null; },
+};
+let vaultState = null;
+// Ready to read and write? If not, shows the passphrase screen and returns false.
+async function ensureKey() {
+  if (dk) return true;
+  const saved = await devKeys.get(user.uid);
+  if (saved) { dk = saved; return true; }
+  const box = await vault.get();
+  vaultState = { mode: box ? 'unlock' : 'setup', box };
+  showVault();
+  return false;
+}
+async function rawPages() {
+  if (DEMO) {
+    return Object.keys(localStorage).filter((k) => k.startsWith(DEMO_PREFIX))
+      .map((k) => [k.slice(DEMO_PREFIX.length), JSON.parse(localStorage.getItem(k))]);
+  }
+  const snap = await fb.fs.getDocs(fb.fs.collection(fb.db, 'planners', user.uid, 'pages'));
+  return snap.docs.map((d) => [d.id, d.data()]);
+}
+// Lock every page that was saved before encryption existed.
+async function lockOldPages() {
+  for (const [key, doc] of await rawPages()) {
+    if (doc && doc.enc !== 1) await store.set(key, doc);
+  }
+}
+function showVault() {
+  const V = vaultState;
+  document.body.classList.add('on-cover');
+  $('#drawer').hidden = true;
+  const pw = (id, ph, enter, ac) => `<input class="vault-in" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" ${enter ? `data-enter="${enter}"` : ''} ${V.busy ? 'disabled' : ''}>`;
+  const go = (act, label) => `<button class="btn primary big" data-act="${act}" ${V.busy ? 'disabled' : ''}>${V.busy ? 'One moment…' : label}</button>`;
+  let title, body;
+  if (V.mode === 'setup') {
+    title = 'Lock your planner';
+    body = `<p class="signin-text">Pick a passphrase only you know. Everything you write is locked with it before it leaves this device, so nobody else can read your planner, not even the admin.</p>
+      ${pw('vp1', 'Passphrase (at least 8 characters)', '', 'new-password')}${pw('vp2', 'Type it again', 'vault-setup', 'new-password')}
+      ${go('vault-setup', 'Lock my planner')}
+      <p class="signin-small">You type it once on each phone or laptop. Next you'll get a recovery code, the only way back in if you forget it.</p>`;
+  } else if (V.mode === 'unlock') {
+    title = 'Unlock your planner';
+    body = `<p class="signin-text">Type your passphrase. This device will remember it until you sign out.</p>
+      ${pw('vp1', 'Passphrase', 'vault-unlock', 'current-password')}
+      ${go('vault-unlock', 'Unlock')}
+      <button class="linkish" data-act="vault-recover-mode">Forgot it? Use your recovery code</button>`;
+  } else if (V.mode === 'recover') {
+    title = 'Use your recovery code';
+    body = `<p class="signin-text">Type the recovery code you saved when you set up your passphrase.</p>
+      <input class="vault-in vault-code-in" id="vcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" data-enter="vault-recover" ${V.busy ? 'disabled' : ''}>
+      ${go('vault-recover', 'Continue')}
+      <button class="linkish" data-act="vault-back">Back to passphrase</button>`;
+  } else if (V.mode === 'newpass') {
+    title = 'Pick a new passphrase';
+    body = `<p class="signin-text">Your planner is open again. Choose a new passphrase for it.</p>
+      ${pw('vp1', 'New passphrase (at least 8 characters)', '', 'new-password')}${pw('vp2', 'Type it again', 'vault-newpass', 'new-password')}
+      ${go('vault-newpass', 'Save new passphrase')}`;
+  } else {
+    title = 'Your recovery code';
+    body = `<p class="signin-text">Write this down and keep it somewhere safe. If you ever forget your passphrase, it's the only way back in. Nobody else has a copy, not even the admin.</p>
+      <p class="vault-code">${esc(V.code)}</p>
+      <button class="btn ghost small" data-act="vault-copy">Copy code</button>
+      <label class="vault-ok"><input type="checkbox" id="vok"> I've saved my recovery code</label>
+      ${go('vault-done', 'Open my planner')}`;
+  }
+  view.innerHTML = `<section class="signin">
+    <div class="signin-book">${miniCover(DEFAULT_SETTINGS.title, DEFAULT_SETTINGS.year)}<span class="ribbons" aria-hidden="true"><i></i><i></i></span></div>
+    <div class="signin-card vault-card">
+      <span class="lock">${ic('lock')}</span>
+      <p class="eyebrow">${esc(user?.email || '')}</p>
+      <h1>${title}</h1>
+      ${V.err ? `<p class="signin-error" role="alert">${esc(V.err)}</p>` : ''}
+      ${body}
+      <button class="linkish small" data-act="signout">Not you? Sign out</button>
+    </div>
+  </section>`;
+  if (!V.busy) $('#vp1, #vcode', view)?.focus();
+}
+async function vaultBusy(fn) {
+  vaultState.busy = true;
+  vaultState.err = '';
+  showVault();
+  try { await fn(); } catch (err) {
+    console.error(err);
+    vaultState.busy = false;
+    vaultState.err = vaultState.err || 'Something went wrong. Check your connection and try again.';
+    showVault();
+  }
+}
+function newPassphrase() {
+  const a = $('#vp1').value, b = $('#vp2').value;
+  if (a.length < 8) { vaultState.err = 'Use at least 8 characters.'; showVault(); return null; }
+  if (a !== b) { vaultState.err = "The two passphrases don't match."; showVault(); return null; }
+  return a;
+}
+// Save the key locked with a new passphrase and a fresh recovery code, then show that code.
+async function storeKey(raw, pass) {
+  const code = newRecoveryCode();
+  const box = { v: 1, pass: await lockKey(raw, pass), rec: await lockKey(raw, normCode(code)), updated: Date.now() };
+  await vault.set(box);
+  dk = await useKey(raw);
+  await devKeys.put(user.uid, dk);
+  vaultState = { mode: 'code', code };
+  showVault();
+}
+Object.assign(ACT_EXTRA, {
+  'vault-setup'() {
+    const pass = newPassphrase();
+    if (!pass) return;
+    vaultBusy(async () => { await storeKey(rand(32), pass); lockOldPages().catch(console.error); });
+  },
+  'vault-unlock'() {
+    const pass = $('#vp1').value;
+    if (!pass) return;
+    vaultBusy(async () => {
+      let raw;
+      try { raw = await unlockKey(vaultState.box.pass, pass); } catch { vaultState.err = "That passphrase doesn't match."; throw new Error('wrong passphrase'); }
+      dk = await useKey(raw);
+      await devKeys.put(user.uid, dk);
+      vaultState = null;
+      afterSignIn();
+    });
+  },
+  'vault-recover-mode'() { vaultState = { ...vaultState, mode: 'recover', err: '' }; showVault(); },
+  'vault-back'() { vaultState = { ...vaultState, mode: 'unlock', err: '' }; showVault(); },
+  'vault-recover'() {
+    const code = normCode($('#vcode').value);
+    if (!code) return;
+    vaultBusy(async () => {
+      let raw;
+      try { raw = await unlockKey(vaultState.box.rec, code); } catch { vaultState.err = "That recovery code doesn't match."; throw new Error('wrong code'); }
+      vaultState = { ...vaultState, mode: 'newpass', raw, busy: false, err: '' };
+      showVault();
+    });
+  },
+  'vault-newpass'() {
+    const pass = newPassphrase();
+    if (!pass) return;
+    const { raw } = vaultState;
+    vaultBusy(() => storeKey(raw, pass));
+  },
+  'vault-copy'() { navigator.clipboard?.writeText(vaultState.code).then(() => toast('Recovery code copied.'), () => toast('Could not copy. Write it down instead.')); },
+  'vault-done'() {
+    if (!$('#vok').checked) { vaultState.err = 'Tick the box once you have saved your recovery code.'; showVault(); return; }
+    vaultState = null;
+    afterSignIn();
+  },
+});
+
+const store = {
+  async get(key) {
+    let doc;
+    if (DEMO) { try { doc = JSON.parse(localStorage.getItem(DEMO_PREFIX + key) || 'null'); } catch { doc = null; } } else {
+      const snap = await fb.fs.getDoc(pageDoc(key));
+      doc = snap.exists() ? snap.data() : null;
+    }
+    if (doc?.enc === 1) return openDoc(key, doc);
+    if (doc) store.set(key, doc).catch(console.error); // saved before encryption: lock it now
+    return doc;
+  },
   async set(key, data) {
-    if (DEMO) { localStorage.setItem(DEMO_PREFIX + key, JSON.stringify(data)); return; }
-    await fb.fs.setDoc(pageDoc(key), data);
+    if (!dk) throw new Error('Planner is locked');
+    const doc = await sealDoc(key, data);
+    if (DEMO) { localStorage.setItem(DEMO_PREFIX + key, JSON.stringify(doc)); return; }
+    await fb.fs.setDoc(pageDoc(key), doc);
   },
   async remove(key) {
     if (DEMO) { localStorage.removeItem(DEMO_PREFIX + key); return; }
     await fb.fs.deleteDoc(pageDoc(key));
   },
   async all() {
-    if (DEMO) {
-      return Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith(DEMO_PREFIX))
-        .map((k) => [k.slice(DEMO_PREFIX.length), JSON.parse(localStorage.getItem(k))]));
-    }
-    const snap = await fb.fs.getDocs(fb.fs.collection(fb.db, 'planners', user.uid, 'pages'));
-    return Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+    const out = {};
+    for (const [key, doc] of await rawPages()) out[key] = doc?.enc === 1 ? await openDoc(key, doc) : doc;
+    return out;
   },
 };
 
@@ -1761,6 +1991,7 @@ document.addEventListener('pointerup', async () => {
 // ---------- actions ----------
 let wsFirst = null;
 const ACT = {
+  ...ACT_EXTRA,
   async signin() {
     authError = '';
     if (DEMO) { user = { uid: 'demo', email: 'demo' }; isAdmin = true; await afterSignIn(); return; }
@@ -1771,6 +2002,9 @@ const ACT = {
   async signout() {
     if (timers.size) { toast('Still saving, try again in a second.'); return; }
     location.hash = '#/';
+    await devKeys.del(user?.uid);
+    dk = null;
+    vaultState = null;
     if (DEMO) { user = null; S = null; cache.clear(); showSignin(); return; }
     await fb.au.signOut(fb.auth);
   },
@@ -2139,6 +2373,7 @@ document.addEventListener('input', async (e) => {
 async function afterSignIn() {
   showSignin();
   try {
+    if (!(await ensureKey())) return;
     S = await load('settings', DEFAULT_SETTINGS);
     // A new person's planner greets them by their Google name.
     if (!S.owner && user.displayName) { S.owner = user.displayName; save('settings'); }
@@ -2172,6 +2407,8 @@ async function boot() {
 let retryTimer = 0;
 async function onUser(u) {
   authReady = true;
+  dk = null;
+  vaultState = null;
   clearTimeout(retryTimer);
   S = null;
   cache.clear();
