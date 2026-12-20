@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Getting Things Done 2027 · Planner & Journal</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="A private 2027 planner.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="theme.css?v=27">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#D6246E">
+  <meta name="apple-mobile-web-app-title" content="Planner 2027">
+</head>
+<body class="on-cover">
+  <!-- Planner menu: a sidebar on computers, a slide-out menu on phones -->
+  <aside class="sidebar" id="sidebar" aria-label="Planner menu"></aside>
+  <div class="scrim" id="scrim" data-act="menu" hidden></div>
+
+  <header class="topbar" id="topbar">
+    <button class="icon-btn menu-btn" data-act="menu" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="top-actions">
+      <span class="save-status" id="saveStatus" aria-live="polite"></span>
+      <button class="icon-btn" data-act="stickers" title="Sticker book" aria-label="Open sticker book"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg></button>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <!-- Phone navigation -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Quick navigation"></nav>
+
+  <aside class="drawer" id="drawer" hidden aria-label="Sticker book">
+    <div class="drawer-head">
+      <h2>Sticker book</h2>
+      <button class="icon-btn" data-act="stickers" aria-label="Close sticker book"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="drawer-tabs" role="tablist">
+      <button class="on" data-act="drawer-tab" data-tab="emoji">Stickers</button>
+      <button data-act="drawer-tab" data-tab="words">Words</button>
+      <button data-act="drawer-tab" data-tab="notes">Sticky notes</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <p class="drawer-hint">Tap to stick it on this page. Drag to move it. Tap a sticker on the page, then × to remove it.</p>
+  </aside>
+
+  <dialog id="dlg" class="dlg"></dialog>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module" src="app.js?v=34"></script>
+</body>
+</html>

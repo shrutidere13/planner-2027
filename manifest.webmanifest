@@ -1,0 +1,15 @@
+{
+  "name": "Getting Things Done 2027",
+  "short_name": "Planner 2027",
+  "description": "My private 2027 planner.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7EBDD",
+  "theme_color": "#D6246E",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
