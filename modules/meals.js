@@ -18,7 +18,14 @@ export default function meals(ctx) {
   ];
   const loadMeals = async () => {
     const D = await load(KEY, { recipes: null, foods: {}, plan: {}, shop: {}, targets: { cal: 1800, protein: 70, carbs: 220, fat: 60, fibre: 28, sugar: 40 } });
-    if (!D.recipes) { D.recipes = SAMPLE.map((r) => ({ ...r, id: newId(), sample: true })); save(KEY); }
+    // No built-in recipes: start empty, and clear the old samples you never edited.
+    if (!D.recipes) D.recipes = [];
+    if (D.recipes.some((r) => r.sample)) {
+      const gone = new Set(D.recipes.filter((r) => r.sample).map((r) => r.id));
+      D.recipes = D.recipes.filter((r) => !r.sample);
+      Object.values(D.plan || {}).forEach((day) => Object.keys(day || {}).forEach((s) => { day[s] = (day[s] || []).filter((id) => !gone.has(id)); }));
+      save(KEY);
+    }
     return D;
   };
   const recipeOf = (D, id) => D.recipes.find((r) => r.id === id);
@@ -172,7 +179,7 @@ export default function meals(ctx) {
                 <span class="rc-pills"><i>${r.cal || 0} kcal</i><i>${r.protein || 0} g protein</i><i>${r.fibre || 0} g fibre</i></span></div>
               <button class="rc-fav ${r.fav ? 'on' : ''}" data-act="recipe-fav" data-rid="${r.id}" aria-label="Favourite">${ic('heart')}</button>
               <button class="rc-view" data-act="recipe-view" data-rid="${r.id}" aria-label="Open recipe">${ic('arrow')}</button>
-            </article>`).join('') || '<p class="empty">No recipes here yet.</p>'}</div>
+            </article>`).join('') || '<p class="empty">No recipes here yet. Tap New to add your first one.</p>'}</div>
             <p class="hint">${matchMedia('(pointer: coarse)').matches ? 'Tap a recipe, then tap a meal slot. Or hold the grip and drag.' : 'Drag a recipe onto a meal slot. Or click it, then click a slot.'}</p>
           </aside>
 
