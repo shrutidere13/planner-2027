@@ -1246,9 +1246,17 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 .out-form h2 small { display: block; font: 600 .8rem var(--sans); color: var(--muted); }
 @media (max-width: 520px) { .out-form .out-nums { grid-template-columns: 1fr 1fr; } }
 
-/* lettuce opening: a crumpled lettuce head unfolds and spreads over the whole screen */
-.lettuce-open { position: fixed; inset: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
-.lettuce-open img { height: auto; will-change: transform, filter; transform-origin: 50% 50%; }
+/* lettuce opening: the lettuce arrives folded in four and unfolds, then spreads over the screen */
+.lettuce-open { position: fixed; inset: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center; overflow: hidden; perspective: 1100px; }
+.fold { position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; }
+.f-col { position: absolute; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; }
+.f-left { left: 0; }
+.f-right { left: 50%; transform-origin: 0 50%; }
+.f-q { position: absolute; left: 0; width: 100%; height: 50%; transform-style: preserve-3d; }
+.f-q.tl, .f-q.tr { top: 0; }
+.f-q.bl, .f-q.br { top: 50%; transform-origin: 50% 0; }
+.fold i { position: absolute; inset: 0; background-image: url(img/lettuce-head.webp); background-repeat: no-repeat; background-size: var(--w) var(--h); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fold i.bk { transform: rotateY(180deg) scaleX(-1); opacity: .9; }
 
 /* v38: vision board sizes (desktop, phone wallpaper, Instagram story/post, square) */
 .vb-stage { display: grid; place-items: center; margin: 0 0 .6rem; }
