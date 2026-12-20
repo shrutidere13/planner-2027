@@ -2183,5 +2183,5 @@ const ctx = {
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=60`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=69`).then((mod) => mod.default(ctx))));
 boot();
