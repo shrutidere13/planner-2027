@@ -1,13 +1,12 @@
 // Firebase web config for the planner's OWN Firebase project.
-// Paste the values from Firebase console → Project settings → Your apps → Web app.
 // These values are public by design; access is controlled by Firestore security rules.
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyAHKTnKFtz-b9cpIvuQja4qjpMgsXi9Nuw",
+  authDomain: "planner-2027-93d45.firebaseapp.com",
+  projectId: "planner-2027-93d45",
+  storageBucket: "planner-2027-93d45.firebasestorage.app",
+  messagingSenderId: "643625995666",
+  appId: "1:643625995666:web:b7879429eb30b50360c54b"
 };
 
 // The admin's Google account. The admin adds and removes people on the People page.

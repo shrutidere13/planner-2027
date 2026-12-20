@@ -7,7 +7,7 @@ import {
   C, wavyPath, scallopCircle, monthArt, MONTH_THEMES,
   EMOJI_STICKERS, WORD_STICKERS, NOTE_COLORS,
 } from './art.js?v=4';
-import * as cfg from './firebase-config.js?v=6';
+import * as cfg from './firebase-config.js?v=7';
 
 // Simple line icons (drawn for this planner), used instead of emojis in the interface.
 const ICON = {
