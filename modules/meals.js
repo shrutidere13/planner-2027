@@ -57,8 +57,14 @@ export default function meals(ctx) {
   const searchCache = new Map();
   async function searchFoods(q) {
     if (searchCache.has(q)) return searchCache.get(q);
-    const r = await fetch(`${FDC}/foods/search?api_key=${fdcKey()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, pageSize: 25 }) });
-    if (!r.ok) throw new Error(r.status === 429 ? 'Too many lookups for now. Try again in a little while.' : 'The food database did not answer. Check your internet connection.');
+    // USDA first; if it is down or out of lookups, fall back to Open Food Facts (free, no key).
+    let r = null;
+    try { r = await fetch(`${FDC}/foods/search?api_key=${fdcKey()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, pageSize: 25 }) }); } catch { r = null; }
+    if (!r?.ok) {
+      const list = await searchOFF(q);
+      searchCache.set(q, list);
+      return list;
+    }
     const j = await r.json();
     const rank = { 'SR Legacy': 0, Foundation: 1, 'Survey (FNDDS)': 2, Branded: 3 };
     // "oats" should find "Oats, …" or "Cereals, oats…" before "Oil, oat": names that start with (or are mainly about) the word win.
@@ -73,6 +79,21 @@ export default function meals(ctx) {
       .sort((a, b) => starts(b.name) - starts(a.name) || (a.missing.length > 0) - (b.missing.length > 0) || (rank[a.type] ?? 4) - (rank[b.type] ?? 4) || a.i - b.i);
     searchCache.set(q, list);
     return list;
+  }
+  async function searchOFF(q) {
+    let r;
+    try { r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=25&fields=code,product_name,brands,nutriments,serving_quantity`); } catch { r = null; }
+    if (!r?.ok) throw new Error('The food databases are not answering right now. Try again in a bit, or add it under My foods.');
+    const j = await r.json();
+    const KEYS = { cal: 'energy-kcal_100g', protein: 'proteins_100g', carbs: 'carbohydrates_100g', fat: 'fat_100g', fibre: 'fiber_100g', sugar: 'sugars_100g' };
+    return (j.hits || []).filter((h) => h.product_name && h.nutriments).map((h) => {
+      const n = h.nutriments, per100 = {}, missing = [];
+      for (const [k, key] of Object.entries(KEYS)) { const val = Number(n[key]); if (Number.isFinite(val)) per100[k] = val; else { per100[k] = 0; missing.push(k); } }
+      if (missing.includes('cal') && Number(n['energy-kj_100g'])) { per100.cal = Number(n['energy-kj_100g']) / 4.184; missing.splice(missing.indexOf('cal'), 1); }
+      const brand = [].concat(h.brands || []).map((b) => String(b).replace(/^[a-z]{2}:/, '').replace(/-/g, ' ')).join(', ');
+      return { fdcId: `off-${h.code}`, name: h.product_name, type: 'Branded', brand, per100, missing,
+        serving: Number(h.serving_quantity) > 0 ? { label: `1 serving (${Number(h.serving_quantity)} g)`, g: Number(h.serving_quantity) } : null };
+    }).sort((a, b) => a.missing.length - b.missing.length);
   }
   // Household measures (1 cup, 1 slice, 1 large…) with their gram weights.
   async function portionsFor(fdcId) {
