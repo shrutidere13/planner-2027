@@ -247,6 +247,7 @@ let fb = null;
 let user = null;
 let S = null; // settings
 let authError = '';
+let authReady = false; // false until Firebase has said whether someone is still signed in
 const cache = new Map();
 const timers = new Map();
 
@@ -540,7 +541,8 @@ function showSignin() {
   let body;
   if (!CONFIGURED && !DEMO) {
     body = `<p class="signin-text">This planner isn't connected to Firebase yet. Paste your project's settings into <code>firebase-config.js</code>.</p>${LOCAL ? '<a class="btn primary big" href="?demo#/">Try the demo</a>' : ''}`;
-  } else if (user && !S) {
+  } else if ((user && !S) || (!DEMO && !authReady && !authError)) {
+    // On a fresh start, wait for the saved sign-in before offering the button, so nobody signs in twice.
     body = '<p class="signin-text">Opening your planner…</p>';
   } else {
     body = `<p class="signin-text">Sign in with your Google account to open your planner.</p>
@@ -2162,13 +2164,14 @@ async function afterSignIn() {
 async function boot() {
   showSignin();
   if (DEMO || !CONFIGURED) return;
-  try { await initFirebase(); } catch (err) { console.error(err); toast('Could not reach Firebase. Check your internet connection.'); return; }
+  try { await initFirebase(); } catch (err) { console.error(err); authReady = true; authError = 'Could not reach the planner. Check your internet connection.'; showSignin(); return; }
   fb.au.onAuthStateChanged(fb.auth, onUser);
   // If the invite check could not run (no connection yet), try again once the phone is back online.
   addEventListener('online', () => { if (!user && fb.auth.currentUser) onUser(fb.auth.currentUser); });
 }
 let retryTimer = 0;
 async function onUser(u) {
+  authReady = true;
   clearTimeout(retryTimer);
   S = null;
   cache.clear();
