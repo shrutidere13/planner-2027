@@ -460,23 +460,43 @@ export default function meals(ctx) {
     const at = (from, to, opts) => ({ delay: T * from, duration: T * (to - from), fill: 'both', ...opts });
     const swing = 'cubic-bezier(.5,.05,.2,1)';
     const cover = (Math.hypot(innerWidth, innerHeight) / Math.min(W, H)) * 1.6;
-    // the package: arrives folded (a quarter of the lettuce) with a little toss, re-centres as
-    // each flap opens, lies flat for a beat, then spreads across the screen
+    // Opened by hand, not by a machine: each flap gets tugged, catches halfway, overshoots and
+    // flops back, slightly off its crease, while the whole package wobbles in 3D.
     fold.animate([
-      { offset: 0, transform: 'translate(25%, 25%) scale(.7) rotate(-14deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.25)' },
-      { offset: 0.12, transform: 'translate(25%, 25%) scale(1) rotate(-4deg)', opacity: 1 },
-      { offset: 0.14, transform: 'translate(25%, 25%) scale(1) rotate(-4deg)', easing: swing },
-      { offset: 0.42, transform: 'translate(25%, 0) scale(1) rotate(-2deg)' },
-      { offset: 0.44, transform: 'translate(25%, 0) scale(1) rotate(-2deg)', easing: swing },
-      { offset: 0.72, transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+      { offset: 0, transform: 'translate(25%, 25%) scale(.7) rotate(-16deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.3)' },
+      { offset: 0.1, transform: 'translate(25%, 25%) scale(1.02) rotate(-3deg) rotateX(10deg)', opacity: 1 },
+      { offset: 0.16, transform: 'translate(24%, 24%) scale(1) rotate(-6deg) rotateY(-8deg)' },
+      { offset: 0.3, transform: 'translate(26%, 12%) scale(1) rotate(1deg) rotateX(-7deg) rotateY(5deg)' },
+      { offset: 0.42, transform: 'translate(25%, 1%) scale(1) rotate(-2deg) rotateX(3deg)' },
+      { offset: 0.56, transform: 'translate(14%, -1%) scale(1) rotate(3deg) rotateY(9deg)' },
+      { offset: 0.7, transform: 'translate(-2%, 1%) scale(1) rotate(-1.5deg) rotateY(-4deg)' },
       { offset: 0.8, transform: 'translate(0, 0) scale(1) rotate(0deg)', easing: 'cubic-bezier(.6,0,.4,1)' },
       { offset: 1, transform: `translate(0, 0) scale(${cover}) rotate(-6deg)` },
     ], { duration: T, fill: 'forwards' });
     // shade each moving flap as it turns (darkest when it stands on edge)
-    const shade = (el, from, to) => el.querySelectorAll('i').forEach((f) => f.animate([{ filter: 'brightness(.85)' }, { filter: 'brightness(.62)', offset: 0.5 }, { filter: 'brightness(1)' }], at(from, to)));
-    flapsB.forEach((f) => { f.animate([{ transform: 'rotateX(180deg)' }, { transform: 'rotateX(0deg)' }], at(0.14, 0.42, { easing: swing })); shade(f, 0.14, 0.42); });
-    flapR.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], at(0.44, 0.72, { easing: swing }));
-    shade(flapR, 0.44, 0.72);
+    const shade = (el, from, to) => el.querySelectorAll('i').forEach((f) => f.animate([{ filter: 'brightness(.85)' }, { filter: 'brightness(.6)', offset: 0.4 }, { filter: 'brightness(.95)', offset: 0.75 }, { filter: 'brightness(1)' }], at(from, to)));
+    // the two bottom corners come down one after the other, each a little differently
+    const drop = (tilt, over) => [
+      { offset: 0, transform: 'rotateX(180deg)', easing: 'cubic-bezier(.4,0,.6,1)' },
+      { offset: 0.28, transform: `rotate3d(1, ${tilt}, 0, 112deg)`, easing: 'cubic-bezier(.3,0,.7,1)' },
+      { offset: 0.45, transform: `rotate3d(1, ${tilt * 1.4}, 0, 84deg)`, easing: 'cubic-bezier(.5,0,.3,1)' },
+      { offset: 0.74, transform: `rotate3d(1, ${-tilt}, 0, ${-over}deg)`, easing: 'ease-in-out' },
+      { offset: 0.88, transform: 'rotate3d(1, 0, 0, 5deg)', easing: 'ease-in-out' },
+      { offset: 1, transform: 'rotateX(0deg)' },
+    ];
+    const [bl, br] = flapsB;
+    bl.animate(drop(0.2, 16), at(0.12, 0.4)); shade(bl, 0.12, 0.4);
+    br.animate(drop(-0.15, 24), at(0.2, 0.47)); shade(br, 0.2, 0.47);
+    // the right side is tugged open, hesitates on its edge, swings past flat and settles
+    flapR.animate([
+      { offset: 0, transform: 'rotateY(-180deg)', easing: 'cubic-bezier(.3,0,.6,1)' },
+      { offset: 0.3, transform: 'rotate3d(.14, 1, 0, -118deg)', easing: 'cubic-bezier(.3,0,.7,1)' },
+      { offset: 0.46, transform: 'rotate3d(.2, 1, 0, -92deg)', easing: 'cubic-bezier(.5,0,.25,1)' },
+      { offset: 0.76, transform: 'rotate3d(-.12, 1, 0, 18deg)', easing: 'ease-in-out' },
+      { offset: 0.9, transform: 'rotate3d(0, 1, 0, -6deg)', easing: 'ease-in-out' },
+      { offset: 1, transform: 'rotateY(0deg)' },
+    ], at(0.43, 0.78));
+    shade(flapR, 0.43, 0.78);
     setTimeout(() => {
       page.style.opacity = '';
       page.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'ease-out' });
