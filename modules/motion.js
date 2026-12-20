@@ -62,7 +62,7 @@ export default function motion(ctx) {
   let lastCh = null;
   const playCurtain = (id) => {
     const ch = CHAPTERS.find((c) => c.id === id);
-    if (!ch || calm.matches || location.hash.startsWith('#/meals')) return; // Meals opens with its own lettuce animation
+    if (!ch || calm.matches || /^#\/(meals|letter)/.test(location.hash)) return; // Meals and the letter have their own opening animations
     curtain.style.setProperty('--cc', ch.color);
     curtain.querySelector('.curtain-band').className = `curtain-band pat-${ch.pat}`;
     curtain.querySelector('b').textContent = ch.n;

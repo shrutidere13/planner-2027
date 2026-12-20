@@ -1266,6 +1266,28 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 
 .lettuce-open .crumb { position: absolute; background-image: url(img/lettuce-head.webp); background-repeat: no-repeat; border-radius: 45% 60% 40% 55%; }
 
+/* letter to future me: the envelope opening (built in beginning.js), in the page's pinks */
+.letter-intro { position: fixed; inset: 0; z-index: 2000; pointer-events: none; overflow: hidden; }
+.li-env { position: absolute; }
+.li-back { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(#D99AAE, #E9B6C6 60%); box-shadow: 0 26px 44px -22px rgba(110, 20, 60, .55); z-index: 0; }
+.li-card { position: absolute; left: 6%; top: 10%; width: 88%; height: 84%; z-index: 2; }
+.li-card::before { content: ''; position: absolute; inset: 0; background: #FFFDF8; border-radius: 6px; box-shadow: 0 4px 16px rgba(110, 20, 60, .16); }
+.li-card::after { content: ''; position: absolute; top: -9px; left: 50%; width: 30%; max-width: 120px; height: 20px; transform: translateX(-50%) rotate(-2deg); background: rgba(247, 168, 196, .75); }
+.li-card-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 12% 8% 0; text-align: center; }
+.li-card-in small { font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; color: var(--pink, #D6246E); }
+.li-card-in b { font-family: var(--hand); font-size: clamp(1.3rem, 5vw, 1.9rem); color: #D6246E; font-weight: 700; line-height: 1.1; }
+.li-card-in span { font-size: .74rem; color: #8a5a6a; }
+.li-front { position: absolute; inset: 0; z-index: 3; border-radius: 12px; background: #F3C6D4; clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
+.li-front::before, .li-front::after { content: ''; position: absolute; inset: 0; }
+.li-front::before { background: #F0BCCC; clip-path: polygon(0 0, 50% 58%, 0 100%); }
+.li-front::after { background: #EDB3C6; clip-path: polygon(100% 0, 50% 58%, 100% 100%); }
+.li-flap { position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 4; transform-origin: top; transform-style: preserve-3d; }
+.li-flap i { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px 12px 0 0; }
+.li-flap .out { background: linear-gradient(#E0457F, #D6246E); }
+.li-flap .in { background: linear-gradient(0deg, #F7D3DB, #FBE3E9); transform: rotateX(180deg); clip-path: polygon(0 100%, 100% 100%, 50% 0); border-radius: 0 0 12px 12px; } /* the inside of the flap, seen once it has folded up: wide edge on the fold, point at the top */
+.li-seal { position: absolute; left: 50%; top: 58%; z-index: 6; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 35%, #E0485F, #8E1430); color: #F7D3DB; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0, 0, 0, .3), inset 0 -4px 0 rgba(0, 0, 0, .2); }
+.li-seal .ic { width: 22px; height: 22px; }
+
 /* v38: vision board sizes (desktop, phone wallpaper, Instagram story/post, square) */
 .vb-stage { display: grid; place-items: center; margin: 0 0 .6rem; }
 .vb-board { aspect-ratio: var(--ar, 16 / 9); width: min(100%, calc((100svh - 170px) * var(--arn, 1.78))); max-width: none; margin: 0; }

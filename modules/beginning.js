@@ -53,6 +53,66 @@ export default function beginning(ctx) {
   };
 
   // ---------- Letter to my December self ----------
+  // Opening (like a sealed card arriving): a pink envelope with a wax seal pops in, the flap
+  // lifts open, a card rises out of it, then flies forward and becomes the letter paper on the
+  // page while the envelope falls away. Drawn in the page's own pinks and cream.
+  let letterShown = false;
+  addEventListener('hashchange', () => { if (!location.hash.startsWith('#/letter')) letterShown = false; });
+  function letterIntro() {
+    const paper = $('.letter-paper');
+    if (!paper || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = Math.round(Math.min(innerWidth * 0.86, 440)), H = Math.round(W * 0.66);
+    const y = ctx.S.year;
+    const stage = document.createElement('div');
+    stage.className = 'letter-intro';
+    stage.innerHTML = `<div class="li-env" style="width:${W}px;height:${H}px;left:${(innerWidth - W) / 2}px;top:${innerHeight * 0.56 - H / 2}px">
+      <div class="li-back"></div>
+      <div class="li-card"><div class="li-card-in"><small>a time capsule for ${y}</small><b>Dear December-me,</b><span>a letter from January, to open in December</span></div></div>
+      <div class="li-front"></div>
+      <div class="li-flap"><i class="out"></i><i class="in"></i></div>
+      <div class="li-seal">${ic('heart')}</div>
+    </div>`;
+    document.body.append(stage);
+    const env = stage.firstElementChild;
+    const card = $('.li-card', env), flap = $('.li-flap', env), seal = $('.li-seal', env), text = $('.li-card-in', env);
+    paper.style.opacity = '0';
+    const T = 3600;
+    const at = (el, frames, from, to, easing = 'ease-in-out') => el.animate(frames, { delay: T * from, duration: T * (to - from), fill: 'both', easing });
+    // the sealed envelope pops in
+    at(env, [
+      { transform: 'translateY(40px) scale(.82) rotate(-6deg)', opacity: 0 },
+      { transform: 'translateY(-6px) scale(1.03) rotate(1deg)', opacity: 1, offset: 0.7 },
+      { transform: 'none', opacity: 1 },
+    ], 0, 0.14, 'cubic-bezier(.2,.8,.3,1.2)');
+    // a little press on the seal, then the flap lifts open (and tucks behind the card)
+    at(seal, [{ transform: 'translate(-50%, -50%)' }, { transform: 'translate(-50%, -50%) scale(1.14) rotate(-8deg)', offset: 0.5 }, { transform: 'translate(-50%, -50%)' }], 0.15, 0.25);
+    at(flap, [{ transform: 'perspective(900px) rotateX(0deg)' }, { transform: 'perspective(900px) rotateX(180deg)' }], 0.26, 0.42, 'cubic-bezier(.45,0,.3,1)');
+    setTimeout(() => { flap.style.zIndex = 1; }, T * 0.34);
+    // the card rises out of the envelope
+    at(card, [{ transform: 'none' }, { transform: `translateY(${-H * 0.66}px)` }], 0.42, 0.66, 'cubic-bezier(.3,.1,.2,1)');
+    // then it flies forward to where the letter paper sits, and the envelope falls away
+    setTimeout(() => {
+      if (!stage.isConnected) return;
+      const r = paper.getBoundingClientRect();
+      const tw = r.width, ty = Math.max(r.top, 8), th = Math.min(r.height, innerHeight - ty - 12), tx = r.left;
+      const now = card.getBoundingClientRect();
+      card.getAnimations().forEach((x) => x.cancel());
+      stage.append(card);
+      Object.assign(card.style, { position: 'fixed', zIndex: 5, left: `${now.left}px`, top: `${now.top}px`, width: `${now.width}px`, height: `${now.height}px` });
+      card.animate([
+        { left: `${now.left}px`, top: `${now.top}px`, width: `${now.width}px`, height: `${now.height}px`, transform: 'none' },
+        { left: `${now.left + (tx - now.left) * 0.5}px`, top: `${Math.min(now.top, ty) - 24}px`, width: `${now.width + (tw - now.width) * 0.6}px`, height: `${now.height + (th - now.height) * 0.6}px`, transform: 'rotate(2deg)', offset: 0.55 },
+        { left: `${tx}px`, top: `${ty}px`, width: `${tw}px`, height: `${th}px`, transform: 'none' },
+      ], { duration: T * 0.24, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+      text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T * 0.1, fill: 'forwards' });
+      env.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${innerHeight * 0.55}px) rotate(10deg)`, opacity: 0 }], { duration: T * 0.22, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+      setTimeout(() => {
+        paper.style.opacity = '';
+        paper.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+        card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => stage.remove();
+      }, T * 0.24);
+    }, T * 0.72);
+  }
   ROUTES.letter = async () => {
     const k = key();
     const B = await loadB();
@@ -84,7 +144,10 @@ export default function beginning(ctx) {
     : `<button class="btn primary" data-act="letter-seal">${ic('envelope')}Seal it until December</button>`}</div>
       </div>`;
     }
-    return { html: `${pageHead('a time capsule for this year', 'Letter to future me')}${body}` };
+    return {
+      html: `${pageHead('a time capsule for this year', 'Letter to future me')}${body}`,
+      after() { if (!letterShown && $('.letter-paper')) { letterShown = true; letterIntro(); } },
+    };
   };
   ACT['letter-seal'] = async () => {
     const B = await loadB();
