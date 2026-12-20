@@ -1174,3 +1174,26 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 @media (max-width: 420px) { .wish-stats { gap: .4rem; } .wish-stats div { padding: .7rem; } }
 .hero-switch { grid-column: 1 / -1; }
 .hero-switch .subtabs { margin: 0; }
+
+/* v30: photo stickers */
+.dec-photo { width: var(--w, 150px); }
+.dec-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; background: #f4e9ee; }
+.dec-photo.polaroid { background: #fff; padding: 8px 8px 30px; box-shadow: 0 10px 24px -10px rgba(60, 20, 40, .45); }
+.dec-photo.round img { border-radius: 50%; border: 5px solid #fff; box-shadow: 0 10px 24px -10px rgba(60, 20, 40, .45); }
+.dec-photo.taped { background: #fff; padding: 6px; box-shadow: 0 8px 20px -10px rgba(60, 20, 40, .45); }
+.dec-photo.taped::before { content: ''; position: absolute; top: -12px; left: 50%; width: 70px; height: 22px; transform: translateX(-50%) rotate(-4deg); background: rgba(255, 214, 228, .85); box-shadow: 0 1px 2px rgba(0,0,0,.08); z-index: 1; }
+.dec-photo.plain img { border-radius: 12px; box-shadow: 0 10px 24px -12px rgba(60, 20, 40, .5); }
+.photo-pick-h { margin: .2rem 0 .7rem; font-size: .85rem; color: var(--muted); }
+.photo-frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-bottom: 1rem; }
+.pf { display: flex; flex-direction: column; align-items: center; gap: .35rem; font-size: .75rem; font-weight: 700; color: #7a5d68; cursor: pointer; }
+.pf input { position: absolute; opacity: 0; pointer-events: none; }
+.pf span { width: 58px; height: 64px; display: grid; place-items: center; border-radius: 12px; border: 2px solid transparent; transition: .2s; }
+.pf input:checked + span { border-color: #D6246E; background: #FBE4EC; }
+.pf i { display: block; width: 38px; height: 38px; background: linear-gradient(135deg, #F7B7CC, #D6246E); }
+.pf.polaroid i { box-shadow: 0 0 0 4px #fff, 0 9px 0 4px #fff, 0 4px 10px rgba(0,0,0,.2); }
+.pf.round i { border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.2); }
+.pf.taped i { box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.2); position: relative; }
+.pf.taped i::after { content: ''; position: absolute; top: -8px; left: 8px; width: 24px; height: 9px; background: rgba(255, 200, 220, .9); transform: rotate(-6deg); }
+.pf.plain i { border-radius: 8px; }
+.photo-up { width: 100%; justify-content: center; cursor: pointer; }
+@media (max-width: 760px) { .meals-banner { padding-top: clamp(1.4rem, 4vw, 2.4rem); } }

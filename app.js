@@ -1658,12 +1658,14 @@ async function renderDecor(key) {
   if (!layer) return;
   current.decorKey = key;
   layer.innerHTML = D.items.map(decorHtml).join('');
+  fillImages(layer);
 }
 function decorHtml(it) {
   const pos = `left:${it.x}%;top:${it.y}%;--r:${it.r}deg`;
   const x = `<button class="dec-x" data-act="dec-del" data-id="${it.id}" aria-label="Remove">×</button>`;
   if (it.kind === 'note') return `<div class="dec dec-note" data-id="${it.id}" style="${pos};--c:${it.c}"><span class="grip" aria-hidden="true"></span><textarea data-dec="${it.id}" placeholder="Note…" aria-label="Sticky note">${esc(it.v)}</textarea>${x}</div>`;
   if (it.kind === 'word') return `<div class="dec dec-word ${it.s}" data-id="${it.id}" style="${pos}">${esc(it.v)}${x}</div>`;
+  if (it.kind === 'photo') return `<div class="dec dec-photo ${it.frame || 'polaroid'}" data-id="${it.id}" style="${pos};--w:${it.w || 150}px"><img data-img="${it.img}" alt="" draggable="false">${x}</div>`;
   return `<div class="dec dec-emoji" data-id="${it.id}" style="${pos}">${it.v}${x}</div>`;
 }
 async function addDecor(item) {
@@ -1677,6 +1679,7 @@ async function addDecor(item) {
   D.items.push(it);
   save(key);
   layer.insertAdjacentHTML('beforeend', decorHtml(it));
+  fillImages(layer);
   if (matchMedia('(max-width: 999px)').matches) toggleDrawer(false);
 }
 function fillDrawer(tab) {
@@ -1684,6 +1687,9 @@ function fillDrawer(tab) {
   const body = $('#drawerBody');
   if (tab === 'emoji') body.innerHTML = `<div class="sticker-grid">${EMOJI_STICKERS.map((e) => `<button data-act="add-emoji" data-v="${e}">${e}</button>`).join('')}</div>`;
   else if (tab === 'words') body.innerHTML = `<div class="word-grid">${WORD_STICKERS.map(([w, s]) => `<button class="dec-word ${s}" data-act="add-word" data-v="${esc(w)}" data-s="${s}">${esc(w)}</button>`).join('')}</div>`;
+  else if (tab === 'photos') body.innerHTML = `<p class="photo-pick-h">Pick a frame, then choose a photo.</p>
+    <div class="photo-frames">${[['polaroid', 'Polaroid'], ['round', 'Circle'], ['taped', 'Taped'], ['plain', 'Plain']].map(([f, l], i) => `<label class="pf ${f}"><input type="radio" name="pframe" value="${f}" ${i ? '' : 'checked'}><span><i></i></span>${l}</label>`).join('')}</div>
+    <label class="btn primary photo-up">${ic('image')}Choose a photo<input type="file" accept="image/*" data-change="add-photo" hidden></label>`;
   else body.innerHTML = `<div class="note-grid">${NOTE_COLORS.map((c) => `<button class="note-swatch" style="--c:${c}" data-act="add-note" data-c="${c}" aria-label="Add sticky note"></button>`).join('')}</div>`;
 }
 function toggleDrawer(force) {
@@ -1752,6 +1758,14 @@ const ACT = {
   'add-emoji'(el) { addDecor({ kind: 'emoji', v: el.dataset.v }); },
   'add-word'(el) { addDecor({ kind: 'word', v: el.dataset.v, s: el.dataset.s }); },
   'add-note'(el) { addDecor({ kind: 'note', v: '', c: el.dataset.c }); },
+  async 'add-photo'(el) {
+    const file = el.files?.[0]; if (!file) return;
+    if (!current.decorKey) { toast('Photos work on planner pages (not the vision board or settings).'); return; }
+    toast('Adding your photo…');
+    const { id } = await saveImage(file, 600);
+    await addDecor({ kind: 'photo', img: id, frame: $('input[name=pframe]:checked')?.value || 'polaroid', w: 150 });
+    el.value = '';
+  },
   async 'dec-del'(el) {
     const key = `decor-${current.decorKey}`;
     const D = await load(key, { items: [] });
@@ -2139,5 +2153,5 @@ const ctx = {
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=32`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=33`).then((mod) => mod.default(ctx))));
 boot();

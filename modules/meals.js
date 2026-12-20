@@ -176,7 +176,6 @@ export default function meals(ctx) {
       title: `${short(ws)} – ${short(addDays(ws, 6))}`,
       html: `<section class="meals">
         <div class="meals-banner">
-          <div class="mb-photos" aria-hidden="true">${PRODUCE.map((p, i) => `<img src="img/stickers/${p}.png" alt="" style="--i:${i}">`).join('')}</div>
           <div class="mb-text">
             <p class="eyebrow">eat well, feel good</p>
             <h1 class="poster-title">Meal<br>planner</h1>
@@ -241,7 +240,7 @@ export default function meals(ctx) {
     : '<p class="empty">Plan a few meals and their ingredients show up here.</p>'}
         </div>
       </section>`,
-      decor: null,
+      decor: 'meals',
       after() { fillImages(view()); },
     };
   };
