@@ -1250,6 +1250,8 @@ body.scrolled .topbar { box-shadow: 0 10px 30px -18px rgba(60, 10, 30, .6); }
 .lettuce-open { position: fixed; inset: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
 .lettuce-open img { height: auto; will-change: transform, filter; transform-origin: 50% 50%; }
 
+.lettuce-open .crumb { position: absolute; background-image: url(img/lettuce-head.webp); background-repeat: no-repeat; border-radius: 45% 60% 40% 55%; }
+
 /* v38: vision board sizes (desktop, phone wallpaper, Instagram story/post, square) */
 .vb-stage { display: grid; place-items: center; margin: 0 0 .6rem; }
 .vb-board { aspect-ratio: var(--ar, 16 / 9); width: min(100%, calc((100svh - 170px) * var(--arn, 1.78))); max-width: none; margin: 0; }
