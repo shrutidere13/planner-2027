@@ -434,44 +434,54 @@ export default function meals(ctx) {
   // ---------- opening: a crumpled lettuce leaf springs open into the page ----------
   let opened = false;
   addEventListener('hashchange', () => { if (!location.hash.startsWith('#/meals')) opened = false; });
+  // Like a crumpled paper ball opening up, but a lettuce head: it unfolds in two jolts,
+  // holds for a beat, then grows and fades away into the page.
   function unCrumple() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const page = $('.meals');
     if (!page) return;
-    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crumple" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="0.028" numOctaves="3" seed="3" result="c"/><feDiffuseLighting in="c" surfaceScale="7" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="38"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter></svg>`);
-    const disp = $('#crumple feDisplacementMap');
-    const shade = $('#crumple feComposite');
+    // Browsers don't redraw an SVG filter when its numbers change, so build a few levels of
+    // crumpling up front and step through them (8 = tight ball … 1 = nearly flat).
+    const LV = 8;
+    if (!$('#crumpleFx')) document.body.insertAdjacentHTML('beforeend', `<svg id="crumpleFx" width="0" height="0" style="position:absolute" aria-hidden="true">${Array.from({ length: LV }, (_, i) => { const c = (i + 1) / LV; return `<filter id="crumple-${i + 1}" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(95 * c)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="3" seed="4" result="c"/><feDiffuseLighting in="c" surfaceScale="9" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="40"/></feDiffuseLighting><feComposite in="l" in2="d" operator="arithmetic" k1="${(1.3 * c).toFixed(3)}" k2="0" k3="${(1 - c).toFixed(3)}" k4="0" result="s"/><feComposite in="s" in2="d" operator="in"/></filter>`; }).join('')}</svg>`);
     const r = $('#view').getBoundingClientRect();
-    const leaf = document.createElement('div');
-    leaf.className = 'lettuce-open';
-    leaf.style.cssText = `left:${r.left}px;width:${r.width}px`;
-    leaf.innerHTML = '<i></i>';
-    document.body.append(leaf);
+    const stage = document.createElement('div');
+    stage.className = 'lettuce-open';
+    stage.style.cssText = `left:${r.left}px;width:${r.width}px`;
+    stage.innerHTML = '<img src="img/lettuce-head.webp" alt="">';
+    document.body.append(stage);
+    const leaf = stage.firstChild;
     page.style.opacity = '0';
-    // jagged ball → full sheet: same number of points so the shape can morph.
-    const ball = 'polygon(50% 18%, 62% 22%, 74% 30%, 79% 44%, 76% 58%, 70% 70%, 57% 80%, 44% 79%, 31% 72%, 23% 58%, 22% 43%, 30% 29%, 40% 21%)';
-    const sheet = 'polygon(50% 0%, 75% 0%, 100% 0%, 100% 35%, 100% 65%, 100% 100%, 65% 100%, 35% 100%, 0% 100%, 0% 65%, 0% 35%, 0% 0%, 25% 0%)';
-    const T = 1500, OPEN = T * 0.75;
+    const T = 1800;
+    // how crumpled it is (1 = tight ball, 0 = flat), in steps like paper being pulled open
+    const CR = [[0, 1], [0.16, 1], [0.34, 0.62], [0.42, 0.58], [0.6, 0.18], [0.7, 0]];
+    const crushAt = (k) => { for (let i = 1; i < CR.length; i++) { const [t1, c1] = CR[i], [t0, c0] = CR[i - 1]; if (k <= t1) { const u = (k - t0) / (t1 - t0); return c0 + (c1 - c0) * (1 - (1 - u) ** 2); } } return 0; };
     leaf.animate([
-      { clipPath: ball, transform: 'scale(.26) rotate(-50deg)', easing: 'ease-out' },
-      { clipPath: ball, transform: 'scale(.33) rotate(-30deg)', offset: 0.22, easing: 'cubic-bezier(.3,.7,.2,1)' },
-      { clipPath: sheet, transform: 'scale(1) rotate(0deg)' },
-    ], { duration: OPEN, fill: 'forwards' });
+      { transform: 'scale(.18, .16) rotate(-60deg)', opacity: 0 },
+      { transform: 'scale(.3, .26) rotate(-38deg)', opacity: 1, offset: 0.1 },
+      { transform: 'scale(.31, .27) rotate(-36deg)', offset: 0.16 },
+      { transform: 'scale(.55, .5) rotate(-16deg)', offset: 0.34 },
+      { transform: 'scale(.57, .53) rotate(-14deg)', offset: 0.42 },
+      { transform: 'scale(.94, .92) rotate(4deg)', offset: 0.6 },
+      { transform: 'scale(1) rotate(0deg)', offset: 0.7 },
+      { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.8 },
+      { transform: 'scale(2.8) rotate(-6deg)', opacity: 0 },
+    ].map((f, i, all) => (i < all.length - 1 ? { easing: i === all.length - 2 ? 'cubic-bezier(.5,0,.75,0)' : 'cubic-bezier(.25,.8,.35,1)', ...f } : f)), { duration: T, fill: 'forwards' });
     const t0 = performance.now();
+    let lvl = -1;
+    const setLevel = (n) => { if (n === lvl) return; lvl = n; leaf.style.filter = `${n ? `url(#crumple-${n}) ` : ''}drop-shadow(0 18px 28px rgba(30, 70, 20, .28))`; };
+    setLevel(LV);
     const tick = (now) => {
-      const k = Math.min(1, (now - t0) / OPEN);
-      const crush = (1 - Math.max(0, (k - 0.15) / 0.85)) ** 2; // stays crumpled for a beat, then smooths out
-      disp.setAttribute('scale', String(Math.round(120 * crush)));
-      shade.setAttribute('k1', (1.25 * crush).toFixed(3));
-      shade.setAttribute('k3', (1 - crush).toFixed(3));
-      if (k < 1) requestAnimationFrame(tick);
+      const k = Math.min(1, (now - t0) / T);
+      setLevel(Math.round(crushAt(k) * LV));
+      if (k < 1 && stage.isConnected) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     setTimeout(() => {
       page.style.opacity = '';
-      page.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
-      leaf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => leaf.remove();
-    }, OPEN * 0.95);
+      page.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
+      stage.animate([{ backgroundColor: getComputedStyle(stage).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 420, fill: 'forwards' }).onfinish = () => setTimeout(() => stage.remove(), 60);
+    }, T * 0.8);
   }
 
   // ---------- recipe view & edit (dialog) ----------
