@@ -13,9 +13,9 @@ The menu is grouped by **when you use each page**. Every page appears once (a si
 | Section | Pages |
 |---|---|
 | **01 Before the year starts** | Hello, 2027! (theme of the year + three words) · Letter to future me (sealed until 1 December) · Leave behind, let in (toss old things in the bin, grow a flower for each new one) · All about me · My life rules (non-negotiables + what a beautiful life looks like) · Affirmations & gratitude · Vision board (photo collage) · Yearly goals · 27 things for 2027 · Bucket lists · Career plans · Year calendar & dates · Holidays |
-| **02 Daily** | Start of the day (Top 3 starred from your tasks, unfinished tasks carried over from earlier days, today's affirmation, hourly schedule, coming up) · End of the day (mood, grateful for, how the day went, water / sleep / steps / workout / screen time / reading, meals, period tracker check-in, spending) · Cafe hopping · Moments |
+| **02 Daily** | Start of the day (Top 3 starred from your tasks, unfinished tasks carried over from earlier days, today's affirmation, hourly schedule, coming up) · End of the day (mood, grateful for, how the day went, daily goals: water / sleep / steps / workout / screen time / reading plus your own from Settings, meals, period tracker check-in, spending) · Cafe hopping · Moments |
 | **03 Weekly** | Start of the week (the seven days with their tasks, Top 3 this week, don't forget) · End of the week (the week in numbers, moods day by day, best bits, what was hard, what I learned, next week) · Meal planner (recipe box with calories, protein, carbs, fat, fibre and sugar; drag recipes into breakfast, lunch, snack and dinner; daily totals; automatic shopping list) |
-| **04 Monthly** | January–December, each in two halves: Start of the month (calendar, main focus, top 3 goals, brain dump) and End of the month (mood bloom, body-and-mind heatmap, money, monthly review) · Monthly challenges (first-time experiences, no-spend days, solo dates, 12 books, kindness) · Photo of the month · Period tracker (cycle ring, calendar with flow and symptoms, predicted periods, fertile window and ovulation, cycle history) · 2027 bingo · Word search |
+| **04 Monthly** | January–December, each in two halves: Start of the month (calendar, main focus, top 3 goals, brain dump) and End of the month (mood bloom, body-and-mind heatmap, money, monthly review) · Monthly challenges (first-time experiences, no-spend days, solo dates, 12 books, kindness) · Photo of the month · Wishlist (things to buy; "I bought it" adds the purchase to that month's spending) · Period tracker (cycle ring, calendar with flow and symptoms, predicted periods, fertile window and ovulation, cycle history) · 2027 bingo · Word search |
 | **05 At the end of 2027** | My year, wrapped (story slides built from your data) · Highlights · Year in pixels · My 2027 awards · Health & trackers · Finances · People & places · Thank-you letters · 2028 time capsule |
 
 **Cafe hopping:** open the old Cafe Hopping site, click **Export backup**, then in the planner go to Daily → Cafe hopping → **Import Cafe Hopping backup** and pick `cafes.json`. Photos come across too.
@@ -75,6 +75,6 @@ python -m http.server 8124
 
 ## Tips
 
-- **Settings** () lets you change the cover title, year, week start day (Monday or Sunday), currency and your daily Body & mind goals.
+- **Settings** () lets you change the cover title, year, week start day (Monday or Sunday), currency, and your daily goals: hide built-in ones you don't track and add your own (tick when done, or count towards a goal).
 - **Download a backup** in Settings saves all your pages as a JSON file.
 - Photos are resized in the browser before saving, which also strips location data.

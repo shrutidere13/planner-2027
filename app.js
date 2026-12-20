@@ -120,7 +120,7 @@ const CHAPTERS = [
   { n: '03', id: 'weekly', name: 'Weekly', color: '#2E7D4F', pat: 'greenstripe', quote: 'Plan the week, then live it.',
     pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['meals', 'Meal planner', 'bowl']] },
   { n: '04', id: 'monthly', name: 'Monthly', color: '#E8891C', pat: 'swirl', quote: 'One chapter at a time.', months: true,
-    pages: [['challenges', 'Monthly challenges', 'flag'], ['photos', 'Photo of the month', 'camera'], ['cycle', 'Period tracker', 'drop'], ['bingo', '2027 bingo', 'grid'], ['puzzle', 'Word search', 'search']] },
+    pages: [['challenges', 'Monthly challenges', 'flag'], ['photos', 'Photo of the month', 'camera'], ['cycle', 'Period tracker', 'drop'], ['wishlist', 'Wishlist', 'gift'], ['bingo', '2027 bingo', 'grid'], ['puzzle', 'Word search', 'search']] },
   { n: '05', id: 'end', name: 'At the end of 2027', color: '#8E2A6E', pat: 'stars', quote: 'Look what you did this year.',
     pages: [['wrapped', 'My year, wrapped', 'gift'], ['highlights', 'Highlights', 'trophy'], ['pixels', 'Year in pixels', 'grid'], ['awards', 'My 2027 awards', 'sticker'], ['health', 'Health & trackers', 'leaf'], ['finances', 'Finances', 'wallet'],
       ['people', 'People & places', 'people'], ['letters', 'Thank-you letters', 'mail'], ['capsule', '2028 time capsule', 'lock']] },
@@ -133,6 +133,18 @@ const METRICS = [
   ['water', 'Water', 'drop', 'glasses', '#4A90C8'], ['sleep', 'Sleep', 'bed', 'h', '#7B61C9'], ['steps', 'Steps', 'steps', '', '#E2742F'],
   ['workout', 'Workout', 'dumbbell', 'min', '#2E7D4F'], ['screen', 'Screen time', 'phone', 'h', '#8A6F77'], ['pages', 'Reading', 'book', 'pages', '#D6246E'],
 ];
+
+// Your own daily goals from Settings (S.myGoals) plus the built-in ones you haven't hidden.
+// Each is [id, label, icon, unit, colour, goal, kind]; kind is 'number' or 'tick'.
+const GOAL_COLS = ['#D6246E', '#2E7D4F', '#E8891C', '#2346A0', '#8E5BB5', '#1C7C7D', '#B3243B', '#C2562F'];
+const dailyGoals = () => {
+  const G = { ...DEFAULT_SETTINGS.goals, ...(S.goals || {}) };
+  const hidden = S.hideMetrics || [];
+  return [
+    ...METRICS.filter(([id]) => !hidden.includes(id)).map(([id, label, icon, unit, col]) => [id, label, icon, unit, col, Number(G[id]) || 1, 'number']),
+    ...(S.myGoals || []).filter((g) => String(g.name || '').trim()).map((g, i) => [g.id, g.name, g.kind === 'tick' ? 'check' : 'target', g.kind === 'tick' ? '' : (g.unit || ''), GOAL_COLS[i % GOAL_COLS.length], g.kind === 'tick' ? 1 : Number(g.goal) || 1, g.kind === 'tick' ? 'tick' : 'number']),
+  ];
+};
 
 // Public holidays & festivals (dates change every year, so they're listed per year).
 const HOLIDAYS_BY_YEAR = {
@@ -625,6 +637,11 @@ const dayPage = async (dayIso, part) => {
   const extra = part === 'end' ? (await Promise.all(HOOKS.day.map((f) => f(d)))).join('') : '';
   const num = (metric, label, ph) => `<input type="number" min="0" inputmode="numeric" ${bind(k, `track.${metric}.${dn}`)} value="${v(T, `${metric}.${dn}`)}" placeholder="${ph}" aria-label="${label}" data-bar="#bar-${metric}" data-max="${G[metric]}">`;
   const bar = (metric) => `<div class="bar thin"><i id="bar-${metric}" style="width:${Math.min(100, (Number(T[metric][dn] || 0) / G[metric]) * 100)}%"></i></div>`;
+  const hiddenM = S.hideMetrics || [];
+  const show = (id) => !hiddenM.includes(id);
+  const mine = (S.myGoals || []).filter((g) => String(g.name || '').trim()).map((g) => (g.kind === 'tick'
+    ? `<div class="trk trk-tick"><h4>${ic('check')}${esc(g.name)}</h4><button class="tick-btn ${T[g.id]?.[dn] ? 'on' : ''}" data-act="goal-tick" data-m="${m}" data-d="${dn}" data-id="${g.id}" aria-pressed="${!!T[g.id]?.[dn]}">${ic('check')}<span>${T[g.id]?.[dn] ? 'Done' : 'Not yet'}</span></button></div>`
+    : `<div class="trk"><h4>${ic('target')}${esc(g.name)}</h4><input type="number" min="0" step="any" inputmode="decimal" ${bind(k, `track.${g.id}.${dn}`)} value="${v(T, `${g.id}.${dn}`)}" placeholder="${esc(g.unit || '0')}" aria-label="${esc(g.name)}" data-bar="#bar-${g.id}" data-max="${Number(g.goal) || 1}"><div class="bar thin"><i id="bar-${g.id}" style="width:${Math.min(100, (Number(T[g.id]?.[dn] || 0) / (Number(g.goal) || 1)) * 100)}%"></i></div><small>goal ${esc(g.goal || '–')} ${esc(g.unit || '')}</small></div>`)).join('');
   const slider = (metric, label) => `<input type="range" min="0" max="12" step="0.5" ${bind(k, `track.${metric}.${dn}`)} value="${T[metric][dn] ?? 0}" data-num="true" data-out="#out-${metric}" aria-label="${label}">`;
   // Start of the day: plan it. End of the day: how it went.
   const boardStart = () => `
@@ -671,16 +688,17 @@ const dayPage = async (dayIso, part) => {
           ${area(k, M, `daily.${di}.note`, 'class="lined" rows="5" placeholder="What happened, what you felt, little moments…"')}
         </div>
         <div class="sheet home-card card-body">
-          <h3>${ic('drop')}Body & mind</h3>
+          <h3>${ic('target')}Daily goals<a class="card-edit" href="#/settings" title="Change your daily goals">${ic('pen')}</a></h3>
           <div class="trackers">
-            <div class="trk trk-water"><h4>${ic('drop')}Water</h4>
+            ${show('water') ? `<div class="trk trk-water"><h4>${ic('drop')}Water</h4>
               <div class="glasses">${Array.from({ length: G.water }, (_, i) => `<button class="glass ${i < water ? 'full' : ''}" data-act="water" data-m="${m}" data-d="${dn}" data-n="${i + 1}" aria-label="${i + 1} glasses"></button>`).join('')}</div>
-              <small><b id="waterN">${water}</b> of ${G.water} glasses</small></div>
-            <div class="trk"><h4>${ic('bed')}Sleep</h4>${slider('sleep', 'Hours of sleep')}<small><b id="out-sleep">${T.sleep[dn] ?? '–'}</b> h · goal ${G.sleep} h</small></div>
-            <div class="trk"><h4>${ic('steps')}Steps</h4>${num('steps', 'Steps', '0')}${bar('steps')}<small>goal ${Number(G.steps).toLocaleString()}</small></div>
-            <div class="trk"><h4>${ic('dumbbell')}Workout</h4><div class="two-inp">${num('workout', 'Workout minutes', 'min')}${inp(k, M, `track.wtype.${dn}`, 'placeholder="yoga, run, dance…" aria-label="Workout type"')}</div>${bar('workout')}<small>goal ${G.workout} min</small></div>
-            <div class="trk"><h4>${ic('phone')}Screen time</h4>${slider('screen', 'Hours of screen time')}<small><b id="out-screen">${T.screen[dn] ?? '–'}</b> h · try to stay under ${G.screen} h</small></div>
-            <div class="trk"><h4>${ic('book')}Reading</h4>${num('pages', 'Pages read', 'pages')}${bar('pages')}<small>goal ${G.pages} pages</small></div>
+              <small><b id="waterN">${water}</b> of ${G.water} glasses</small></div>` : ''}
+            ${show('sleep') ? `<div class="trk"><h4>${ic('bed')}Sleep</h4>${slider('sleep', 'Hours of sleep')}<small><b id="out-sleep">${T.sleep[dn] ?? '–'}</b> h · goal ${G.sleep} h</small></div>` : ''}
+            ${show('steps') ? `<div class="trk"><h4>${ic('steps')}Steps</h4>${num('steps', 'Steps', '0')}${bar('steps')}<small>goal ${Number(G.steps).toLocaleString()}</small></div>` : ''}
+            ${show('workout') ? `<div class="trk"><h4>${ic('dumbbell')}Workout</h4><div class="two-inp">${num('workout', 'Workout minutes', 'min')}${inp(k, M, `track.wtype.${dn}`, 'placeholder="yoga, run, dance…" aria-label="Workout type"')}</div>${bar('workout')}<small>goal ${G.workout} min</small></div>` : ''}
+            ${show('screen') ? `<div class="trk"><h4>${ic('phone')}Screen time</h4>${slider('screen', 'Hours of screen time')}<small><b id="out-screen">${T.screen[dn] ?? '–'}</b> h · try to stay under ${G.screen} h</small></div>` : ''}
+            ${show('pages') ? `<div class="trk"><h4>${ic('book')}Reading</h4>${num('pages', 'Pages read', 'pages')}${bar('pages')}<small>goal ${G.pages} pages</small></div>` : ''}
+            ${mine}
           </div>
         </div>
         ${extra}
@@ -712,11 +730,11 @@ const dayPage = async (dayIso, part) => {
           <p class="home-date">${DAY_NAMES[d.getDay()]}, ${d.getDate()} ${MONTHS[m]} ${y}</p>
           ${tags.length ? `<p class="day-tags">${tags.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}
           <p class="home-word">This month's word: <b>“${MONTH_THEMES[m].word}”</b></p>
-          ${subtabs(DTABS, base, (id) => `#/${id}${dayIso ? `/${di}` : ''}`)}
           ${aff && part !== 'end' ? `<p class="home-aff">${ic('bulb')}<span>${esc(aff)}</span></p>` : ''}
           ${dayIso && !sameDay(d, plannerToday()) ? `<a class="card-link" href="#/${base}">${ic('back')} Back to today</a>` : ''}
         </div>
         <a class="home-art" href="#/m/${m + 1}/start" aria-label="Open ${MONTHS[m]}">${monthArt(m)}</a>
+        <div class="hero-switch">${subtabs(DTABS, base, (id) => `#/${id}${dayIso ? `/${di}` : ''}`)}</div>
       </div>
       <div class="day-board">
         ${part === 'end' ? boardEnd() : boardStart()}
@@ -995,15 +1013,14 @@ async function tTrackers(m, M, key) {
 // Body & mind for a whole month: one coloured square per day, darker = closer to your goal.
 function bodyMindHeat(m, M) {
   const y = S.year, n = daysIn(y, m);
-  const G = { ...DEFAULT_SETTINGS.goals, ...(S.goals || {}) };
-  const rows = METRICS.map(([id, label, icon, unit, col]) => {
+  const rows = dailyGoals().map(([id, label, icon, unit, col, goal]) => {
     const vals = Array.from({ length: n }, (_, i) => Number(M.track?.[id]?.[i + 1] || 0));
     const logged = vals.filter((x) => x > 0);
     const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0;
-    return `<tr><th class="hname">${ic(icon)}${label}</th>${vals.map((x, i) => `<td><a class="heat" href="#/day/${iso(new Date(y, m, i + 1))}" style="--c:${col};--a:${x ? Math.min(1, 0.18 + (x / G[id]) * 0.82).toFixed(2) : 0}" title="${i + 1} ${MONTHS[m]}: ${x || '–'} ${unit}">${x ? '' : ''}</a></td>`).join('')}
+    return `<tr><th class="hname">${ic(icon)}${esc(label)}</th>${vals.map((x, i) => `<td><a class="heat" href="#/day/${iso(new Date(y, m, i + 1))}" style="--c:${col};--a:${x ? Math.min(1, 0.18 + (x / goal) * 0.82).toFixed(2) : 0}" title="${i + 1} ${MONTHS[m]}: ${x || '–'} ${unit}">${x ? '' : ''}</a></td>`).join('')}
       <td class="htotal">${logged.length ? (id === 'steps' ? Math.round(avg).toLocaleString() : +avg.toFixed(1)) : '–'}</td></tr>`;
   }).join('');
-  return `<div class="sheet habits-sheet"><h3 class="section-h">Body & mind</h3>
+  return `<div class="sheet habits-sheet"><h3 class="section-h">Daily goals</h3>
     <p class="hint">Log these on each day's page. Darker squares are closer to your goal; the last column is your daily average.</p>
     <div class="habit-scroll"><table class="habits heatmap"><thead><tr><th class="hname"></th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>Avg</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
@@ -1610,8 +1627,20 @@ ROUTES.settings = async () => {
         <label>If found, contact ${inp(k, S, 'contact')}</label>
         <label>Week starts on ${sel('weekStart', [[1, 'Monday'], [0, 'Sunday']])}</label>
         <label>Currency ${sel('currency', [['₹', '₹ Rupee'], ['$', '$ Dollar'], ['€', '€ Euro'], ['£', '£ Pound']])}</label>
-        ${METRICS.map(([id, label, , unit]) => `<label>Daily goal: ${label}${unit ? ` (${unit})` : ''}<input type="number" min="0" ${bind(k, `goals.${id}`)} value="${v(S, `goals.${id}`) || DEFAULT_SETTINGS.goals[id]}"></label>`).join('')}
       </div>
+      <h3 class="set-h" id="daily-goals">${ic('target')}My daily goals</h3>
+      <p class="hint">These show on <b>End of the day</b> and in each month's heatmap. Untick any you don't want to track.</p>
+      <ul class="goal-set">
+        ${METRICS.map(([id, label, icon, unit]) => `<li class="${(S.hideMetrics || []).includes(id) ? 'off' : ''}">
+          <label class="gs-show"><input type="checkbox" data-act="goal-show" data-id="${id}" ${(S.hideMetrics || []).includes(id) ? '' : 'checked'}>${ic(icon)}<b>${label}</b></label>
+          <label class="gs-goal">goal <input type="number" min="0" ${bind(k, `goals.${id}`)} value="${v(S, `goals.${id}`) || DEFAULT_SETTINGS.goals[id]}" aria-label="${label} goal"> <span>${unit || 'a day'}</span></label></li>`).join('')}
+        ${(S.myGoals || []).map((g, i) => `<li class="mine">
+          <span class="gs-show">${ic(g.kind === 'tick' ? 'check' : 'target')}${inp(k, S, `myGoals.${i}.name`, 'placeholder="Goal name" aria-label="Goal name"')}</span>
+          <select ${bind(k, `myGoals.${i}.kind`)} data-change="goal-kind" aria-label="Type"><option value="tick" ${g.kind === 'tick' ? 'selected' : ''}>Tick when done</option><option value="number" ${g.kind === 'number' ? 'selected' : ''}>Count towards a goal</option></select>
+          ${g.kind === 'number' ? `<label class="gs-goal">goal <input type="number" min="0" step="any" ${bind(k, `myGoals.${i}.goal`)} value="${v(S, `myGoals.${i}.goal`)}" aria-label="Goal"> ${inp(k, S, `myGoals.${i}.unit`, 'class="gs-unit" placeholder="unit" aria-label="Unit"')}</label>` : ''}
+          <button class="x" data-act="goal-del" data-i="${i}" aria-label="Remove goal">×</button></li>`).join('')}
+      </ul>
+      <input class="add-line" id="addGoal" placeholder="+ add a daily goal (skincare, journaling, 10 min meditation…)" data-enter="goal-add" aria-label="Add a daily goal">
       <div class="board-actions">
         <a class="btn" href="#/">${ic('book')}See the cover</a>
         <button class="btn" data-act="export">${ic('download')}Download a backup</button>
@@ -1739,6 +1768,38 @@ const ACT = {
     $$('.glass').forEach((g, i) => g.classList.toggle('full', i < M.track.water[d]));
     const o = $('#waterN'); if (o) o.textContent = M.track.water[d];
     if (M.track.water[d] === Number((S.goals || {}).water || 8) && cur < M.track.water[d]) toast('Water goal reached. Nicely done!');
+  },
+  'goal-add'(el) {
+    const name = el.value.trim(); if (!name) return;
+    (S.myGoals ??= []).push({ id: `g-${newId()}`, name, kind: 'tick', goal: '', unit: '' });
+    save('settings');
+    rerender('#addGoal');
+  },
+  'goal-del'(el) {
+    const g = S.myGoals[el.dataset.i];
+    if (!confirm(`Remove "${g.name}"? What you've logged stays saved, but it won't show any more.`)) return;
+    S.myGoals.splice(el.dataset.i, 1);
+    save('settings');
+    rerender();
+  },
+  'goal-kind'() { rerender(); },
+  'goal-show'(el) {
+    const set = new Set(S.hideMetrics || []);
+    if (el.checked) set.delete(el.dataset.id); else set.add(el.dataset.id);
+    S.hideMetrics = [...set];
+    save('settings');
+    el.closest('li').classList.toggle('off', !el.checked);
+  },
+  async 'goal-tick'(el) {
+    const m = Number(el.dataset.m), { d, id } = el.dataset;
+    const M = await loadMonth(S.year, m);
+    M.track[id] ??= {};
+    if (M.track[id][d]) delete M.track[id][d]; else M.track[id][d] = 1;
+    save(mKey(S.year, m));
+    const on = !!M.track[id][d];
+    el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
+    el.querySelector('span').textContent = on ? 'Done' : 'Not yet';
+    if (on && !calm.matches) el.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], 250);
   },
   async 'day-mood'(el) {
     const M = await loadMonth(S.year, Number(el.dataset.m));
@@ -2073,10 +2134,10 @@ const ctx = {
   $, $$, esc, ic, newId, pad, wavyPath, scallopCircle, monthArt, helloArt,
   load, save, store, cache, timers, loadMonth, loadYear, loadMe, mKey, yKey,
   iso, fromIso, daysIn, addDays, sameDay, short, startOfDay, weekStartOf, weekdayOrder, plannerToday, money, moodOf, iconOf, elapsedDays, holidayOf,
-  bind, v, inp, area, chk, lined, checkRows, pageHead, subtabs, toast, render, rerender, saveImage, fillImages, catLabel,
+  dailyGoals, bind, v, inp, area, chk, lined, checkRows, pageHead, subtabs, toast, render, rerender, saveImage, fillImages, catLabel,
   fdcKey: cfg.fdcApiKey || '', cafeProject: cfg.cafeHoppingProject || '',
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin'].map((name) => import(`./modules/${name}.js?v=29`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=30`).then((mod) => mod.default(ctx))));
 boot();
