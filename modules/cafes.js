@@ -14,6 +14,113 @@ export default function cafes(ctx) {
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
   const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
+  // ---------- banner art: the coffee machine drives in, grinds the beans, pours her a cup ----------
+  // Drawn in the picture's own pixel coordinates (the machine image is the 620×780 crop at 60,270).
+  const BREW_ART = `<button class="cb-brew" data-act="cafe-brew" aria-label="Brew another cup">
+    <svg viewBox="40 250 660 820" aria-hidden="true">
+      <defs>
+        <clipPath id="brewBowl"><polygon points="184,305 377,305 373,340 359,395 204,395 189,340"/></clipPath>
+        <linearGradient id="brewPour" x1="0" x2="1"><stop offset="0" stop-color="#4f2810"/><stop offset=".45" stop-color="#94592a"/><stop offset="1" stop-color="#4f2810"/></linearGradient>
+        <radialGradient id="brewCrema"><stop offset=".55" stop-color="#5e3418"/><stop offset="1" stop-color="#b9824d"/></radialGradient>
+      </defs>
+      <ellipse class="brew-shadow" cx="370" cy="1036" rx="270" ry="16" fill="rgba(0,0,0,.28)"/>
+      <g class="brew-car">
+        <g class="brew-lines" stroke="#F7D3DB" stroke-width="7" stroke-linecap="round" opacity="0">
+          <line x1="-60" y1="470" x2="30" y2="470"/><line x1="-110" y1="660" x2="40" y2="660"/><line x1="-50" y1="860" x2="50" y2="860"/>
+        </g>
+        <g class="brew-body">
+          <image href="img/cafe-machine.webp" x="60" y="270" width="620" height="780"/>
+          <g clip-path="url(#brewBowl)"><image class="brew-beans" href="img/cafe-beans.webp" x="180" y="300" width="202" height="100"/></g>
+          <rect class="brew-stream" x="350.3" y="630" width="6" height="54" rx="3" fill="url(#brewPour)"/>
+          <line class="brew-flow" x1="353.3" y1="632" x2="353.3" y2="682" stroke="rgba(255,226,190,.55)" stroke-width="1.4" stroke-dasharray="4 8"/>
+          <ellipse class="brew-fill" cx="353" cy="685.5" rx="14" ry="3.2" fill="url(#brewCrema)"/>
+          <circle class="brew-drip" cx="353.3" cy="636" r="2.6" fill="#5e3418" opacity="0"/>
+          <g class="brew-steam" fill="none" stroke="rgba(255,250,240,.85)" stroke-width="2.4" stroke-linecap="round">
+            <path d="M343 676 q-6 -9 0 -18 q6 -9 0 -18"/><path d="M362 674 q6 -9 0 -18 q-6 -9 0 -18"/>
+          </g>
+        </g>
+      </g>
+      <g class="brew-dust" fill="rgba(247,211,219,.5)"></g>
+    </svg>
+  </button>`;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let brewRun = 0;
+  function brew(drive) {
+    const btn = $('.cb-brew');
+    if (!btn) return;
+    const run = ++brewRun;
+    const q = (c) => btn.querySelector(c);
+    const car = q('.brew-car'), body = q('.brew-body'), beans = q('.brew-beans'), stream = q('.brew-stream'), flow = q('.brew-flow');
+    const fill = q('.brew-fill'), drip = q('.brew-drip'), steam = q('.brew-steam'), lines = q('.brew-lines'), dust = q('.brew-dust'), shadow = q('.brew-shadow');
+    btn.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    dust.innerHTML = '';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { stream.style.opacity = 0; flow.style.opacity = 0; return; }
+    const at = (el, frames, delay, duration, extra = {}) => el.animate(frames, { delay, duration, fill: 'both', ...extra });
+    let t = 0;
+    if (drive) {
+      // drives in from the far left of the banner, bumping along, brakes with a lean and settles
+      const banner = btn.closest('.cafe-banner');
+      const box = btn.getBoundingClientRect(), bb = banner.getBoundingClientRect();
+      const dist = (box.left - bb.left + box.width) / box.width * 660; // in picture units
+      const D = 1700;
+      at(car, [
+        { transform: `translate(${-dist}px, 0)`, easing: 'cubic-bezier(.25,.6,.35,1)' },
+        { offset: 0.72, transform: 'translate(26px, 0) rotate(2.5deg)', easing: 'ease-in-out' },
+        { offset: 0.86, transform: 'translate(-8px, 0) rotate(-1deg)', easing: 'ease-in-out' },
+        { transform: 'none' },
+      ], 0, D);
+      at(shadow, [{ transform: `translate(${-dist}px, 0)`, easing: 'cubic-bezier(.25,.6,.35,1)' }, { offset: 0.72, transform: 'translate(26px, 0)', easing: 'ease-in-out' }, { offset: 0.86, transform: 'translate(-8px, 0)' }, { transform: 'none' }], 0, D);
+      // bumpy road: the body hops on its feet
+      const hops = [];
+      for (let i = 0; i <= 12; i++) hops.push({ offset: i / 12, transform: i % 2 ? `translate(0, ${-rnd(8, 16)}px) rotate(${rnd(-1.4, 1.4)}deg)` : 'none' });
+      at(body, hops, 0, D * 0.72, { fill: 'none' });
+      at(lines, [{ opacity: 0.9 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }], 0, D * 0.72);
+      // dust puffs kicked up behind the back foot
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => {
+          if (run !== brewRun) return;
+          const m = new DOMMatrix(getComputedStyle(car).transform);
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', 130 + m.e); c.setAttribute('cy', 1030); c.setAttribute('r', rnd(10, 18));
+          dust.append(c);
+          c.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0.9 }, { transform: `translate(${-rnd(40, 90)}px, ${-rnd(20, 50)}px) scale(1.4)`, opacity: 0 }], { duration: 700, easing: 'ease-out', fill: 'forwards' }).onfinish = () => c.remove();
+        }, 80 + i * 120);
+      }
+      t = D + 150;
+    } else {
+      at(fill, [{ transform: 'scale(0)' }], 0, 1); // empty the cup for another brew
+    }
+    const fresh = [{ transform: 'none' }];
+    // grind: the beans churn and sink into the grinder while the machine hums
+    const G = 2000;
+    const churn = [];
+    for (let i = 0; i <= 24; i++) churn.push({ offset: i / 24, transform: `translate(${rnd(-3, 3)}px, ${(i / 24) * 30 + rnd(-2, 2)}px) rotate(${rnd(-4, 4)}deg)` });
+    churn[0] = { offset: 0, transform: 'none' };
+    at(beans, churn, t, G);
+    const hum = [];
+    for (let i = 0; i <= 30; i++) hum.push({ offset: i / 30, transform: i % 2 ? `translate(${rnd(-1.2, 1.2)}px, ${rnd(-0.8, 0.8)}px)` : 'none' });
+    at(body, hum, t, G, { fill: 'none' });
+    // pour: the stream runs down into her cup, the coffee rises, then it stops and drips twice
+    const P = t + G + 300, POUR = 2600;
+    at(stream, [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1 }], P, 320, { easing: 'ease-in' });
+    at(flow, [{ strokeDashoffset: 0, opacity: 0 }, { strokeDashoffset: 0, opacity: 1, offset: 0.08 }, { strokeDashoffset: -96, opacity: 1, offset: 0.95 }, { strokeDashoffset: -100, opacity: 0 }], P, POUR);
+    at(fill, [{ transform: 'scale(.2, .3)', opacity: 0 }, { transform: 'scale(.35, .5)', opacity: 1, offset: 0.1 }, { transform: 'none', opacity: 1 }], P + 200, POUR, { easing: 'ease-out' });
+    stream.style.transformOrigin = 'center top';
+    setTimeout(() => {
+      if (run !== brewRun) return;
+      stream.style.transformOrigin = 'center bottom';
+      at(stream, [{ transform: 'scaleY(1)', opacity: 1 }, { transform: 'scaleY(0)', opacity: 1 }], 0, 300, { easing: 'ease-in' });
+      at(drip, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(46px)', opacity: 1, offset: 0.9 }, { transform: 'translateY(48px)', opacity: 0 }], 380, 420, { easing: 'ease-in', iterations: 2, endDelay: 260 });
+    }, P + POUR);
+    // steam keeps curling up from the fresh cup
+    at(steam, [{ opacity: 0 }, { opacity: 1 }], P + POUR - 400, 800);
+    steam.querySelectorAll('path').forEach((el, i) => el.animate([
+      { transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(-8px)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-22px)', opacity: 0 },
+    ], { duration: 2200, delay: i * 1100, iterations: Infinity, easing: 'ease-out' }));
+  }
+  ACT['cafe-brew'] = () => brew(false);
+
   ROUTES.cafes = async () => {
     const C = await loadC();
     const all = C.items;
@@ -58,8 +165,6 @@ export default function cafes(ctx) {
     return {
       html: `<section class="cafes">
         <div class="cafe-banner">
-          <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img class="cb-cup" src="img/stickers/cup.png" alt="" aria-hidden="true">
           <div><p class="eyebrow">every cup, every crumb, every corner table</p><h1 class="poster-title">Cafe<br>hopping</h1></div>
           <div class="cafe-stats">
             <div><b>${visited.length}</b><span>visited</span></div>
@@ -67,6 +172,7 @@ export default function cafes(ctx) {
             <div><b>${avg}</b><span>average rating</span></div>
             ${mostCommon(visited.map(areaOf)) ? `<div><b>${esc(mostCommon(visited.map(areaOf)))}</b><span>top area</span></div>` : ''}
           </div>
+          ${BREW_ART}
         </div>
         ${top.length ? `<div class="sheet fame"><h3 class="section-h">${ic('trophy')}Hall of fame</h3><ol>${top.map((c) => `<li><button data-act="cafe-view" data-id="${c.id}">${esc(c.name)}</button><small>${c.rating}★ · ${esc(areaOf(c))}</small></li>`).join('')}</ol></div>` : ''}
         <div class="cafe-tools sheet">
@@ -87,7 +193,7 @@ export default function cafes(ctx) {
           <button class="btn ghost" data-act="cafe-export">${ic('download')}Export cafes</button>
         </div>
       </section>`,
-      after() { fillImages($('#view')); },
+      after() { fillImages($('#view')); brew(true); },
     };
   };
 
