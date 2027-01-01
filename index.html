@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="theme.css?v=64">
+  <link rel="stylesheet" href="theme.css?v=70">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="icon-192.png">
@@ -42,13 +42,14 @@
       <button class="icon-btn" data-act="stickers" aria-label="Close sticker book"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="drawer-tabs" role="tablist">
-      <button class="on" data-act="drawer-tab" data-tab="emoji">Stickers</button>
+      <button class="on" data-act="drawer-tab" data-tab="foil">Foil</button>
+      <button data-act="drawer-tab" data-tab="emoji">Cute</button>
       <button data-act="drawer-tab" data-tab="words">Words</button>
-      <button data-act="drawer-tab" data-tab="notes">Sticky notes</button>
+      <button data-act="drawer-tab" data-tab="notes">Notes</button>
       <button data-act="drawer-tab" data-tab="photos">Photos</button>
     </div>
     <div class="drawer-body" id="drawerBody"></div>
-    <p class="drawer-hint">Tap to stick it on this page. Drag to move it. Tap a sticker on the page, then × to remove it.</p>
+    <p class="drawer-hint">Tap to stick it on this page. Drag to move it. Tap a sticker on the page to resize, turn or remove it.</p>
   </aside>
 
   <dialog id="dlg" class="dlg"></dialog>
@@ -57,6 +58,6 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js" crossorigin>
-  <script type="module" src="app.js?v=81"></script>
+  <script type="module" src="app.js?v=88"></script>
 </body>
 </html>

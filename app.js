@@ -121,9 +121,9 @@ const CHAPTERS = [
       ['vision', 'Vision board', 'image'], ['goals', 'Yearly goals', 'target'], ['things', '27 things for 2027', 'list'], ['bucket', 'Bucket lists', 'list'],
       ['career', 'Career plans', 'briefcase'], ['year', 'Year calendar & dates', 'calendar'], ['holidays', 'Holidays', 'flag']] },
   { n: '02', id: 'daily', name: 'Daily', color: '#B3243B', pat: 'gingham', quote: 'Small days make a big life.',
-    pages: [['day', 'Start of the day', 'sun'], ['eve', 'End of the day', 'moon'], ['cafes', 'Cafe hopping', 'cup'], ['moments', 'Moments', 'sparkle']] },
+    pages: [['day', 'Start of the day', 'sun'], ['eve', 'End of the day', 'moon'], ['dump', 'Brain dump', 'bulb'], ['cafes', 'Cafe hopping', 'cup'], ['moments', 'Moments', 'sparkle']] },
   { n: '03', id: 'weekly', name: 'Weekly', color: '#2E7D4F', pat: 'greenstripe', quote: 'Plan the week, then live it.',
-    pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['meals', 'Meal planner', 'bowl']] },
+    pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['season', '12-week goals', 'target'], ['meals', 'Meal planner', 'bowl']] },
   { n: '04', id: 'monthly', name: 'Monthly', color: '#E8891C', pat: 'swirl', quote: 'One chapter at a time.', months: true,
     pages: [['challenges', 'Monthly challenges', 'flag'], ['photos', 'Photo of the month', 'camera'], ['cycle', 'Period tracker', 'drop'], ['wishlist', 'Wishlist', 'gift'], ['bingo', '2027 bingo', 'grid'], ['puzzle', 'Word search', 'search']] },
   { n: '05', id: 'end', name: 'At the end of 2027', color: '#8E2A6E', pat: 'stars', quote: 'Look what you did this year.',
@@ -697,7 +697,7 @@ async function carryTask({ k, iso: from, i }, to) {
   const T = await loadMonth(td.getFullYear(), td.getMonth());
   const day = (T.daily[to] ??= { todos: [], note: '' });
   day.todos ??= [];
-  const copy = { t: task.t, done: false, from: task.from || from };
+  const copy = { t: task.t, done: false, from: task.from || from, ...(task.sid ? { sid: task.sid } : {}) };
   day.todos.push(copy);
   task.moved = to;
   delete task.star;
@@ -714,7 +714,7 @@ let navDir = '';
 const STAGGER = '.page-head, .month-head, .home-hero, .home-card, .spread, .sheet, .mini-month, .goal, .next-holiday, .vb-board, .ending-banner, .nb-list, .week-chips';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const ROUTES = {};
-const HOOKS = { day: [] };
+const HOOKS = { day: [], paint: [] };
 
 async function render() {
   const seq = ++renderSeq;
@@ -746,6 +746,7 @@ async function render() {
   navDir = '';
   await out.after?.();
   fillImages(view);
+  HOOKS.paint.forEach((f) => f(view));
   if (out.decor !== null) await renderDecor(out.decor || `${S.year}-${location.hash.slice(2).replace(/\//g, '-')}`);
 }
 // Page transitions: a new page rises in (or slides sideways when you use the arrows),
@@ -893,13 +894,14 @@ const dayPage = async (dayIso, part) => {
     if (hol) soon.push([x, hol, 'Holiday']);
     Y.keyDates.filter((kd) => kd.date === md).forEach((kd) => soon.push([x, kd.label, 'Yours']));
   }
-  const eyebrow = isToday ? 'today' : t.getFullYear() < y && !dayIso ? `${daysTo} days until ${y} begins` : DAY_NAMES[d.getDay()];
+  const eyebrow = isToday ? 'today' : t.getFullYear() < y && !dayIso ? `${daysTo} days until ${y} begins` : String(y);
   const dn = d.getDate();
   const T = M.track;
   const G = { ...DEFAULT_SETTINGS.goals, ...(S.goals || {}) };
   const water = Number(T.water[dn] || 0);
   const nowH = isToday ? t.getHours() : -1;
   const fmtHour = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'am' : 'pm'}`;
+  const rail = await ctx.seasonRail();
   const extra = part === 'end' ? (await Promise.all(HOOKS.day.map((f) => f(d)))).join('') : '';
   const num = (metric, label, ph) => `<input type="number" min="0" inputmode="numeric" ${bind(k, `track.${metric}.${dn}`)} value="${v(T, `${metric}.${dn}`)}" placeholder="${ph}" aria-label="${label}" data-bar="#bar-${metric}" data-max="${G[metric]}">`;
   const bar = (metric) => `<div class="bar thin"><i id="bar-${metric}" style="width:${Math.min(100, (Number(T[metric][dn] || 0) / G[metric]) * 100)}%"></i></div>`;
@@ -909,6 +911,7 @@ const dayPage = async (dayIso, part) => {
     ? `<div class="trk trk-tick"><h4>${ic('check')}${esc(g.name)}</h4><button class="tick-btn ${T[g.id]?.[dn] ? 'on' : ''}" data-act="goal-tick" data-m="${m}" data-d="${dn}" data-id="${g.id}" aria-pressed="${!!T[g.id]?.[dn]}">${ic('check')}<span>${T[g.id]?.[dn] ? 'Done' : 'Not yet'}</span></button></div>`
     : `<div class="trk"><h4>${ic('target')}${esc(g.name)}</h4><input type="number" min="0" step="any" inputmode="decimal" ${bind(k, `track.${g.id}.${dn}`)} value="${v(T, `${g.id}.${dn}`)}" placeholder="${esc(g.unit || '0')}" aria-label="${esc(g.name)}" data-bar="#bar-${g.id}" data-max="${Number(g.goal) || 1}"><div class="bar thin"><i id="bar-${g.id}" style="width:${Math.min(100, (Number(T[g.id]?.[dn] || 0) / (Number(g.goal) || 1)) * 100)}%"></i></div><small>goal ${esc(g.goal || '–')} ${esc(g.unit || '')}</small></div>`)).join('');
   const slider = (metric, label) => `<input type="range" min="0" max="12" step="0.5" ${bind(k, `track.${metric}.${dn}`)} value="${T[metric][dn] ?? 0}" data-num="true" data-out="#out-${metric}" aria-label="${label}">`;
+  const toGo = () => { const left = D0.todos.filter((x) => !x.done && !x.moved && !x.dropped && String(x.t || '').trim()).length; return left ? `${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][left] || left} to go` : D0.todos.some((x) => x.done) ? 'all done' : 'a clean page'; };
   // Start of the day: plan it. End of the day: how it went.
   const boardStart = () => `
         ${pending.length ? `<div class="sheet home-card card-pending">
@@ -921,23 +924,25 @@ const dayPage = async (dayIso, part) => {
             <button class="carry-ok" data-act="carry-done" ${pref(p)} title="It's done" aria-label="Mark done">${ic('check')}</button>
             <button class="x" data-act="carry-drop" ${pref(p)} title="Let it go" aria-label="Let it go">×</button></li>`).join('')}</ul>
         </div>` : ''}
-        <div class="sheet home-card card-focus">
-          <h3>${ic('target')}Top 3 today</h3>
-          <ol class="top3">${[0, 1, 2].map((n) => {
+        <div class="sheet home-card day-sheet">
+          <div class="ds-left">
+            <div class="ds-head"><h2>${isToday ? 'Today' : DAY_NAMES[d.getDay()]}, <em id="toGo">${toGo()}</em></h2>
+              <button class="btn ghost small" data-act="pick-one">${ic('shuffle')}Pick one for me</button></div>
+            <h3>Top 3</h3>
+            <ol class="top3 strips">${[0, 1, 2].map((n) => {
     const x = top[n];
     return x
-      ? `<li class="${x.task.done ? 'done' : ''}"><span>${n + 1}</span>${chk(k, M, `daily.${di}.todos.${x.i}.done`, `aria-label="Done: ${esc(x.task.t)}"`)}<b class="top3-t" ${bind(k, `daily.${di}.todos.${x.i}.t`)}>${esc(x.task.t)}</b><button class="star-btn on" data-act="star-todo" data-k="${k}" data-iso="${di}" data-i="${x.i}" title="Remove from Top 3">${ic('star')}</button></li>`
-      : `<li class="slot-empty"><span>${n + 1}</span><em>${['The one that matters most', 'Next up', 'If there is time'][n]}</em></li>`;
+      ? `<li class="${x.task.done ? 'done' : ''}">${chk(k, M, `daily.${di}.todos.${x.i}.done`, `aria-label="Done: ${esc(x.task.t)}"`)}${inp(k, M, `daily.${di}.todos.${x.i}.t`, 'class="top3-t" aria-label="Top 3 task"')}<button class="star-btn on" data-act="star-todo" data-k="${k}" data-iso="${di}" data-i="${x.i}" title="Remove from Top 3" aria-label="Remove from Top 3">${ic('star')}</button></li>`
+      : `<li class="slot-empty"><em>${['The one that matters most', 'Next up', 'If there is time'][n]}</em></li>`;
   }).join('')}</ol>
-          ${top.length < 3 ? `<p class="hint top3-hint">${ic('star')}Star ${top.length ? 'more tasks' : 'up to 3 tasks'} in your task list to fill your Top 3.</p>` : ''}
-        </div>
-        <div class="sheet home-card card-tasks">
-          <h3>${ic('check')}Tasks</h3>
-          ${todoList(k, M, di)}
-        </div>
-        <div class="sheet home-card card-schedule">
-          <h3>${ic('clock')}Schedule</h3>
-          <div class="schedule">${Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<label class="slot ${h === nowH ? 'now' : ''}"><span>${fmtHour(h)}</span>${inp(k, M, `daily.${di}.plan.${pad(h)}`, `aria-label="${fmtHour(h)}"`)}</label>`).join('')}</div>
+            ${top.length < 3 ? `<p class="hint top3-hint">${ic('star')}Star ${top.length ? 'more tasks' : 'up to 3 tasks'} below to fill your Top 3.</p>` : ''}
+            <h3 class="mt">Tasks</h3>
+            ${todoList(k, M, di)}
+            <a class="card-link" href="#/dump">${ic('bulb')}Head too full? Brain dump it</a>
+            <h3 class="mt">Habits</h3>
+            ${ctx.habitGrid(M, d)}
+          </div>
+          <div class="ds-right schedule">${Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<label class="slot ${h === nowH ? 'now' : ''}"><span>${fmtHour(h)}</span>${inp(k, M, `daily.${di}.plan.${pad(h)}`, `placeholder=" " aria-label="${fmtHour(h)}"`)}</label>`).join('')}</div>
         </div>
         <div class="sheet home-card">
           <h3>${ic('calendar')}Coming up</h3>
@@ -986,22 +991,25 @@ const dayPage = async (dayIso, part) => {
   return {
     title: `${isToday ? '' : `${DAY_NAMES[d.getDay()].slice(0, 3)} ${short(d)} · `}${DTABS.find((x) => x[0] === base)[1]}`,
     decor: `day-${di}`,
+    update() { const el = $('#toGo'); if (el) el.textContent = toGo(); },
     html: `<section class="home" style="--accent:${MONTH_THEMES[m].accent}">
-      <div class="home-hero">
-        <div class="hh-text">
+      <div class="home-hero pop-hero">
+        <div class="pop-text">
           <div class="mh-row">
             <a class="mh-arrow ${inYearRange(prev) ? '' : 'off'}" href="#/${base}/${iso(prev)}" aria-label="Previous day">‹</a>
-            <div><p class="eyebrow">${eyebrow}</p>
-              <h1>${isToday || !dayIso ? (part === 'end' ? `How was today${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}?` : `${hello}${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}!`) : `${d.getDate()} ${MONTHS[m]}`}</h1></div>
+            <p class="eyebrow">${isToday || !dayIso ? (part === 'end' ? `How was today${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}?` : `${hello}${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}!`) : eyebrow}</p>
             <a class="mh-arrow ${inYearRange(next) ? '' : 'off'}" href="#/${base}/${iso(next)}" aria-label="Next day">›</a>
           </div>
-          <p class="home-date">${DAY_NAMES[d.getDay()]}, ${d.getDate()} ${MONTHS[m]} ${y}</p>
+          <h1 class="pop-day" style="--n:${DAY_NAMES[d.getDay()].length - 3}" aria-label="${DAY_NAMES[d.getDay()]}"><span aria-hidden="true">${DAY_NAMES[d.getDay()].slice(0, -3)}</span><em aria-hidden="true">day</em></h1>
+          <p class="pop-date">${d.getDate()} ${MONTHS[m]}</p>
+          ${!isToday && !dayIso && t.getFullYear() < y ? `<p class="home-word">${daysTo} days until ${y} begins</p>` : ''}
           ${tags.length ? `<p class="day-tags">${tags.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}
-          <p class="home-word">This month's word: <b>“${MONTH_THEMES[m].word}”</b></p>
           ${aff && part !== 'end' ? `<p class="home-aff">${ic('bulb')}<span>${esc(aff)}</span></p>` : ''}
+          ${rail}
           ${dayIso && !sameDay(d, plannerToday()) ? `<a class="card-link" href="#/${base}">${ic('back')} Back to today</a>` : ''}
         </div>
-        <a class="home-art" href="#/m/${m + 1}/start" aria-label="Open ${MONTHS[m]}">${monthArt(m)}</a>
+        <div class="pop-art"><canvas class="halftone" ${S.heroPic ? `data-pic="${esc(S.heroPic)}"` : `data-src="${ctx.flowerFor(d.getDate() + m * 3)}"`} role="img" aria-label="Cutout of the day"></canvas>
+          <div class="pop-pick"><label title="Use my own picture">${ic('camera')}<span>My picture</span><input type="file" accept="image/*" data-change="hero-photo" hidden></label>${S.heroPic ? '<button data-act="hero-flower">Flowers</button>' : ''}</div></div>
         <div class="hero-switch">${subtabs(DTABS, base, (id) => `#/${id}${dayIso ? `/${di}` : ''}`)}</div>
       </div>
       <div class="day-board">
@@ -1137,10 +1145,11 @@ async function vMonth(m, want) {
   const jump = MTAB_OF[want] && want !== 'overview' ? want : '';
   const body = await (tab === 'end' ? monthEnd : monthStart)(m, M, key);
   const label = MTABS.find((t) => t[0] === tab)[1];
-  const head = `<header class="month-head">
+  const head = `<header class="month-head pop-month">
       <div class="mh-row">
         <a class="mh-arrow ${m === 0 ? 'off' : ''}" href="#/m/${Math.max(1, m)}/${tab}" aria-label="Previous month">‹</a>
-        <div class="mh-title"><p class="eyebrow">${y} · “${MONTH_THEMES[m].word}”</p><h1 class="month-title">${MONTHS[m]}</h1></div>
+        <div class="mh-title"><p class="eyebrow">${y}</p><h1 class="month-title" style="--n:${MONTHS[m].length}">${MONTHS[m]}</h1><em class="pop-script" aria-hidden="true">${MONTH_THEMES[m].word.toLowerCase()}</em></div>
+        <canvas class="halftone" data-src="${ctx.flowerFor(m)}" aria-hidden="true"></canvas>
         <a class="mh-arrow ${m === 11 ? 'off' : ''}" href="#/m/${Math.min(12, m + 2)}/${tab}" aria-label="Next month">›</a>
       </div>
       ${subtabs(MTABS, tab, (id) => `#/m/${m + 1}/${id}`)}
@@ -1939,11 +1948,12 @@ async function renderDecor(key) {
   fillImages(layer);
 }
 function decorHtml(it) {
-  const pos = `left:${it.x}%;top:${it.y}%;--r:${it.r}deg`;
+  const pos = `left:${it.x}%;top:${it.y}%;--r:${it.r}deg;--k:${it.k || 1}`;
   const x = `<button class="dec-x" data-act="dec-del" data-id="${it.id}" aria-label="Remove">×</button>`;
   if (it.kind === 'note') return `<div class="dec dec-note" data-id="${it.id}" style="${pos};--c:${it.c}"><span class="grip" aria-hidden="true"></span><textarea data-dec="${it.id}" placeholder="Note…" aria-label="Sticky note">${esc(it.v)}</textarea>${x}</div>`;
   if (it.kind === 'word') return `<div class="dec dec-word ${it.s}" data-id="${it.id}" style="${pos}">${esc(it.v)}${x}</div>`;
   if (it.kind === 'photo') return `<div class="dec dec-photo ${it.frame || 'polaroid'}" data-id="${it.id}" style="${pos};--w:${it.w || 150}px"><img data-img="${it.img}" alt="" draggable="false">${x}</div>`;
+  if (it.kind === 'foil') return `<div class="dec dec-foil" data-id="${it.id}" style="${pos}">${ctx.foilSvg(it.v)}${x}</div>`;
   return `<div class="dec dec-emoji" data-id="${it.id}" style="${pos}">${it.v}${x}</div>`;
 }
 async function addDecor(item) {
@@ -1957,13 +1967,15 @@ async function addDecor(item) {
   D.items.push(it);
   save(key);
   layer.insertAdjacentHTML('beforeend', decorHtml(it));
+  if (!calm.matches) layer.lastElementChild.classList.add('stuck');
   fillImages(layer);
   if (matchMedia('(max-width: 999px)').matches) toggleDrawer(false);
 }
 function fillDrawer(tab) {
   $$('.drawer-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   const body = $('#drawerBody');
-  if (tab === 'emoji') body.innerHTML = `<div class="sticker-grid">${EMOJI_STICKERS.map((e) => `<button data-act="add-emoji" data-v="${e}">${e}</button>`).join('')}</div>`;
+  if (tab === 'foil') body.innerHTML = ctx.foilDrawer();
+  else if (tab === 'emoji') body.innerHTML = `<div class="sticker-grid">${EMOJI_STICKERS.map((e) => `<button data-act="add-emoji" data-v="${e}">${e}</button>`).join('')}</div>`;
   else if (tab === 'words') body.innerHTML = `<div class="word-grid">${WORD_STICKERS.map(([w, s]) => `<button class="dec-word ${s}" data-act="add-word" data-v="${esc(w)}" data-s="${s}">${esc(w)}</button>`).join('')}</div>`;
   else if (tab === 'photos') body.innerHTML = `<p class="photo-pick-h">Pick a frame, then choose a photo.</p>
     <div class="photo-frames">${[['polaroid', 'Polaroid'], ['round', 'Circle'], ['taped', 'Taped'], ['plain', 'Plain']].map(([f, l], i) => `<label class="pf ${f}"><input type="radio" name="pframe" value="${f}" ${i ? '' : 'checked'}><span><i></i></span>${l}</label>`).join('')}</div>
@@ -1974,10 +1986,23 @@ function toggleDrawer(force) {
   const d = $('#drawer');
   const open = force ?? d.hidden;
   d.hidden = !open;
-  if (open) fillDrawer($('.drawer-tabs .on')?.dataset.tab || 'emoji');
+  if (open) fillDrawer($('.drawer-tabs .on')?.dataset.tab || 'foil');
 }
 
+// Smaller, bigger, turn, front, back, remove: a little toolbar under the sticker you tapped.
+function decTools(dec) {
+  $('.dec-tools')?.remove();
+  if (!dec?.classList.contains('sel')) return;
+  const layer = $('#decor');
+  layer.insertAdjacentHTML('beforeend', `<div class="dec-tools" role="toolbar" aria-label="Sticker tools">${[['small', 'Smaller'], ['big', 'Bigger'], ['turn', 'Turn'], ['front', 'Front'], ['back', 'Back'], ['del', 'Remove']].map(([d, l]) => `<button data-act="dec-tool" data-do="${d}" data-id="${dec.dataset.id}">${l}</button>`).join('')}</div>`);
+  const bar = layer.lastElementChild, L = layer.getBoundingClientRect(), r = dec.getBoundingClientRect();
+  const half = bar.offsetWidth / 2;
+  bar.style.left = `${Math.min(L.width - half - 4, Math.max(half + 4, r.left - L.left + r.width / 2))}px`;
+  const below = r.bottom - L.top + 12;
+  bar.style.top = `${below + bar.offsetHeight > L.height ? r.top - L.top - bar.offsetHeight - 12 : below}px`;
+}
 let drag = null;
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dec, .dec-tools')) { $$('.dec.sel').forEach((d) => d.classList.remove('sel')); decTools(null); } });
 document.addEventListener('pointerdown', (e) => {
   const dec = e.target.closest('.dec');
   if (!dec || e.target.closest('.dec-x') || e.target.tagName === 'TEXTAREA') return;
@@ -1989,7 +2014,7 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; $('.dec-tools')?.remove(); }
   drag.dec.style.left = `${Math.min(97, Math.max(0, drag.ox + (dx / drag.rect.width) * 100))}%`;
   drag.dec.style.top = `${Math.min(99, Math.max(0, drag.oy + (dy / drag.rect.height) * 100))}%`;
 });
@@ -1997,7 +2022,8 @@ document.addEventListener('pointerup', async () => {
   if (!drag) return;
   const { dec, moved } = drag;
   drag = null;
-  if (!moved) { $$('.dec.sel').forEach((d) => d !== dec && d.classList.remove('sel')); dec.classList.toggle('sel'); return; }
+  if (!moved) { $$('.dec.sel').forEach((d) => d !== dec && d.classList.remove('sel')); dec.classList.toggle('sel'); decTools(dec); return; }
+  decTools(dec);
   const key = `decor-${current.decorKey}`;
   const D = await load(key, { items: [] });
   const it = D.items.find((x) => x.id === dec.dataset.id);
@@ -2037,6 +2063,23 @@ const ACT = {
   },
   stickers() { toggleDrawer(); },
   'drawer-tab'(el) { fillDrawer(el.dataset.tab); },
+  'add-foil'(el) { addDecor({ kind: 'foil', v: el.dataset.v }); },
+  async 'dec-tool'(el) {
+    const dec = $(`.dec[data-id="${el.dataset.id}"]`);
+    const key = `decor-${current.decorKey}`;
+    const D = await load(key, { items: [] });
+    const i = D.items.findIndex((x) => x.id === el.dataset.id);
+    if (i < 0 || !dec) return;
+    const it = D.items[i], what = el.dataset.do;
+    if (what === 'del') { D.items.splice(i, 1); dec.remove(); decTools(null); save(key); return; }
+    if (what === 'small' || what === 'big') it.k = +Math.min(3, Math.max(0.5, (it.k || 1) * (what === 'big' ? 1.2 : 1 / 1.2))).toFixed(2);
+    if (what === 'turn') it.r = (it.r + 15) % 360;
+    if (what === 'front') { D.items.splice(i, 1); D.items.push(it); $$('.dec').at(-1).after(dec); }
+    if (what === 'back') { D.items.splice(i, 1); D.items.unshift(it); $('#decor').prepend(dec); }
+    dec.style.setProperty('--k', it.k || 1); dec.style.setProperty('--r', `${it.r}deg`);
+    save(key);
+    decTools(dec);
+  },
   'add-emoji'(el) { addDecor({ kind: 'emoji', v: el.dataset.v }); },
   'add-word'(el) { addDecor({ kind: 'word', v: el.dataset.v, s: el.dataset.s }); },
   'add-note'(el) { addDecor({ kind: 'note', v: '', c: el.dataset.c }); },
@@ -2054,6 +2097,7 @@ const ACT = {
     D.items = D.items.filter((x) => x.id !== el.dataset.id);
     save(key);
     el.closest('.dec').remove();
+    decTools(null);
   },
   async water(el) {
     const m = Number(el.dataset.m), d = el.dataset.d, n = Number(el.dataset.n);
@@ -2466,6 +2510,7 @@ const ctx = {
   fdcKey: cfg.fdcApiKey || '', cafeProject: cfg.cafeHoppingProject || '',
   get S() { return S; }, get user() { return user; }, get current() { return current; }, get isAdmin() { return isAdmin; },
   access, normEmail, DEMO,
+  inYear: (d) => (d.getFullYear() < S.year ? new Date(S.year, 0, 1) : d),
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist'].map((name) => import(`./modules/${name}.js?v=69`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus'].map((name) => import(`./modules/${name}.js?v=75`).then((mod) => mod.default(ctx))));
 boot();
