@@ -388,7 +388,8 @@ async function rawPages() {
 // Lock every page that was saved before encryption existed.
 async function lockOldPages() {
   for (const [key, doc] of await rawPages()) {
-    if (doc && doc.enc !== 1) await store.set(key, doc);
+    // (a page that is already open gets locked when it loads or saves; never write an older copy over it)
+    if (doc && doc.enc !== 1 && !cache.has(key)) await store.set(key, doc);
   }
 }
 function showVault() {
@@ -676,20 +677,33 @@ const todoList = (k, D, di) => {
     <input class="add-line" id="add-${di}" placeholder="+ add a task" data-enter="add-todo" data-k="${k}" data-iso="${di}" aria-label="Add a task">`;
 };
 
+// A day's Top 3. Finished tasks stay visible there, but give up their spot when a new one is starred.
+const inTop = (t) => t.star && !t.moved && !t.dropped && String(t.t || '').trim();
+function starTask(list, task) {
+  const starred = list.filter(inTop);
+  if (starred.filter((x) => !x.done).length >= 3) { toast('Your Top 3 is full. Finish or unstar one first.'); return false; }
+  const done = starred.filter((x) => x.done).sort((a, b) => a.star - b.star);
+  for (let n = starred.length; n >= 3; n--) delete done.shift().star;
+  task.star = Date.now();
+  return true;
+}
+
 // Move an unfinished task to another day: the copy goes there, the original is marked "moved".
 async function carryTask({ k, iso: from, i }, to) {
   const task = cache.get(k)?.daily[from]?.todos?.[i];
-  if (!task || task.moved || task.done) return;
+  if (!task || task.moved || task.done) return null;
   const td = fromIso(to);
   const tk = mKey(td.getFullYear(), td.getMonth());
   const T = await loadMonth(td.getFullYear(), td.getMonth());
   const day = (T.daily[to] ??= { todos: [], note: '' });
   day.todos ??= [];
-  day.todos.push({ t: task.t, done: false, from: task.from || from });
+  const copy = { t: task.t, done: false, from: task.from || from };
+  day.todos.push(copy);
   task.moved = to;
   delete task.star;
   save(k);
   if (tk !== k) save(tk);
+  return { list: day.todos, copy, tk };
 }
 
 // ---------- router ----------
@@ -845,7 +859,7 @@ const dayPage = async (dayIso, part) => {
     delete D0.top;
     save(k);
   }
-  const top = D0.todos.map((task, i) => ({ task, i })).filter((x) => x.task.star && !x.task.moved && !x.task.dropped).sort((a, b) => a.task.star - b.task.star).slice(0, 3);
+  const top = D0.todos.map((task, i) => ({ task, i })).filter((x) => inTop(x.task)).sort((a, b) => a.task.star - b.task.star).slice(0, 3);
   // Unfinished tasks from earlier days of the year (shown on today and later days).
   const pending = [];
   if (startOfDay(d) >= startOfDay(plannerToday())) {
@@ -912,6 +926,7 @@ const dayPage = async (dayIso, part) => {
             <div class="carry-h"><b>${ic('clock')}Still pending <em>${pending.length}</em></b>
               <button class="btn primary small" data-act="carry-all" data-to="${di}">Move all ${isToday ? 'to today' : 'here'}</button></div>
             <ul>${pending.map((p) => `<li><span class="carry-t">${esc(p.task.t)}<small>${DAY_NAMES[fromIso(p.iso).getDay()].slice(0, 3)} ${short(fromIso(p.iso))}</small></span>
+              <button class="star-btn" data-act="carry-star" ${pref(p)} title="Move here and add to Top 3" aria-label="Add to Top 3">${ic('star')}</button>
               <button class="btn ghost small" data-act="carry" ${pref(p)}>${isToday ? 'Today' : 'Move here'}</button>
               <button class="carry-ok" data-act="carry-done" ${pref(p)} title="It's done" aria-label="Mark done">${ic('check')}</button>
               <button class="x" data-act="carry-drop" ${pref(p)} title="Let it go" aria-label="Let it go">×</button></li>`).join('')}</ul>
@@ -2106,13 +2121,16 @@ const ACT = {
     const task = list[el.dataset.i];
     if (!task) return;
     if (task.star) delete task.star;
-    else {
-      if (list.filter((x) => x.star && !x.moved && !x.dropped).length >= 3) { toast('Your Top 3 is full. Unstar one first.'); return; }
-      task.star = Date.now();
-    }
+    else if (!starTask(list, task)) return;
     save(el.dataset.k);
     const box = el.closest('#dlgTasks');
     if (box) { box.innerHTML = todoList(el.dataset.k, D, el.dataset.iso); return; }
+    rerender();
+  },
+  // Starring a task left over from an earlier day brings it here and into the Top 3.
+  async 'carry-star'(el) {
+    const moved = await carryTask(el.dataset, el.dataset.to);
+    if (moved && starTask(moved.list, moved.copy)) save(moved.tk);
     rerender();
   },
   async carry(el) { await carryTask(el.dataset, el.dataset.to); rerender(); },
