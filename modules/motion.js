@@ -57,7 +57,7 @@ export default function motion(ctx) {
   const curtain = document.createElement('div');
   curtain.className = 'curtain';
   curtain.setAttribute('aria-hidden', 'true');
-  curtain.innerHTML = '<div class="curtain-band"></div><div class="curtain-in"><b></b><span></span></div>';
+  curtain.innerHTML = '<div class="curtain-band"></div><div class="curtain-in"><b class="hi" lang="hi"></b><span></span><small></small></div>';
   document.body.append(curtain);
   let lastCh = null;
   const playCurtain = (id) => {
@@ -65,8 +65,9 @@ export default function motion(ctx) {
     if (!ch || calm.matches || /^#\/(meals|letter|wishlist)/.test(location.hash)) return; // Meals, the letter and the wishlist have their own opening animations
     curtain.style.setProperty('--cc', ch.color);
     curtain.querySelector('.curtain-band').className = `curtain-band pat-${ch.pat}`;
-    curtain.querySelector('b').textContent = ch.n;
+    curtain.querySelector('b').textContent = ch.hi;
     curtain.querySelector('span').textContent = ch.name;
+    curtain.querySelector('small').textContent = ch.en;
     curtain.getAnimations().forEach((a) => a.cancel());
     curtain.animate([
       { clipPath: 'inset(0 0 0 0)', visibility: 'visible' },

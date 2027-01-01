@@ -12,7 +12,7 @@ export default function cafes(ctx) {
   const areaOf = (c) => (c.location || '').split(',')[0].trim();
   const mostCommon = (vals) => { const n = {}; vals.filter(Boolean).forEach((x) => { n[x] = (n[x] || 0) + 1; }); return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
-  const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('hi-IN-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
   // ---------- banner art: the coffee machine drives in, grinds the beans, pours her a cup ----------
   // Drawn in the picture's own pixel coordinates (the machine image is the 620×780 crop at 60,270).

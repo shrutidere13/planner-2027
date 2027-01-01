@@ -226,7 +226,7 @@ export default function wishlist(ctx) {
     x.bought = { date, amt, exId };
     save(KEY);
     ui.buying = '';
-    toast(`Added ${money(amt)} to ${MONTHS[d.getMonth()]}'s spending.`);
+    toast(`Added ${money(amt)} to ${MONTHS[d.getMonth()]} spending.`);
     ctx.confetti?.(40);
     rerender();
   };

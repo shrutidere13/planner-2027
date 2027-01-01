@@ -17,7 +17,7 @@ export default function memory(ctx) {
         <svg class="string" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 Q250 55 500 20 T1000 15" fill="none" stroke="#8a6f77" stroke-width="2"/></svg>
         ${MONTHS.map((n, m) => { const p = M.photos[m] || {}; return `<figure class="polaroid ${p.img ? 'has' : ''} ${m === cur ? 'now' : ''}" style="--r:${((m * 37) % 11) - 5}deg;--d:${m * 50}ms">
           <span class="peg" aria-hidden="true"></span>
-          <label class="pol-img">${p.img ? `<img data-img="${p.img}" alt="${esc(p.caption || n)}">` : `<span>${ic('camera')}add ${n}'s photo</span>`}
+          <label class="pol-img">${p.img ? `<img data-img="${p.img}" alt="${esc(p.caption || n)}">` : `<span>${ic('camera')}add a photo for ${n}</span>`}
             <input type="file" accept="image/*" hidden data-change="photo-month" data-m="${m}"></label>
           <figcaption><b>${n}</b>${inp(k, M, `photos.${m}.caption`, 'placeholder="what was happening…" aria-label="Caption"')}</figcaption>
           ${p.img ? `<button class="x" data-act="photo-month-del" data-m="${m}" aria-label="Remove photo">×</button>` : ''}
@@ -54,7 +54,7 @@ export default function memory(ctx) {
       <ol class="timeline">${sorted.map((x, i) => `<li style="--c:${PALETTE[i % PALETTE.length]};--i:${i}">
         <span class="tl-dot"></span>
         <div class="tl-card ${x.img ? 'with-img' : ''}">${x.img ? `<img data-img="${x.img}" alt="">` : ''}
-          <div><time>${x.date ? new Date(`${x.date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : ''}</time><p>${esc(x.t)}</p></div>
+          <div><time>${x.date ? new Date(`${x.date}T00:00`).toLocaleDateString('hi-IN-u-nu-latn', { day: 'numeric', month: 'long' }) : ''}</time><p>${esc(x.t)}</p></div>
           <button class="x" data-act="moment-del" data-id="${x.id}" aria-label="Remove">×</button></div></li>`).join('') || '<li class="empty">Your timeline starts with the first moment you save.</li>'}</ol>`,
     };
   };

@@ -15,7 +15,7 @@ export default function life(ctx) {
     return `<svg viewBox="0 0 ${w} ${h + 18}" class="mini-chart" role="img" aria-label="Monthly averages">
       <line x1="0" x2="${w}" y1="${h - (goal / max) * h}" y2="${h - (goal / max) * h}" stroke="${col}" stroke-dasharray="4 4" opacity=".6"/>
       ${values.map((x, i) => `<rect class="grow-bar" style="--d:${i * 40}ms" x="${i * bw + 4}" y="${h - (x / max) * h}" width="${bw - 8}" height="${(x / max) * h}" rx="4" fill="${col}" opacity="${x ? 1 : 0.15}"><title>${MONTHS[i]}: ${x ? +x.toFixed(1) : 'no data'} ${unit}</title></rect>
-        <text x="${i * bw + bw / 2}" y="${h + 14}" text-anchor="middle" font-size="9" fill="#8a6f77">${MONTHS[i][0]}</text>`).join('')}
+        <text x="${i * bw + bw / 2}" y="${h + 14}" text-anchor="middle" font-size="9" fill="#8a6f77">${ctx.MON_TINY[i]}</text>`).join('')}
     </svg>`;
   }
 
@@ -74,7 +74,7 @@ export default function life(ctx) {
       <div class="spread">
         <div class="page"><h3 class="section-h">Month by month</h3>
           <div class="legend left"><span><i style="background:#2E7D4F"></i>Income</span><span><i style="background:#D6246E"></i>Spent</span></div>
-          <div class="pair-bars">${rows.map((r) => `<a class="pb-row" href="#/m/${r.m + 1}/money"><span>${MONTHS[r.m].slice(0, 3)}</span>
+          <div class="pair-bars">${rows.map((r) => `<a class="pb-row" href="#/m/${r.m + 1}/money"><span>${ctx.MON_SHORT[r.m]}</span>
             <div><i class="in" style="width:${(r.income / max) * 100}%"></i><i class="out" style="width:${(r.spent / max) * 100}%"></i></div>
             <b>${r.income || r.spent ? money(r.income - r.spent) : '–'}</b></a>`).join('')}</div>
           <p class="hint">Tap a month to open its Money page. The last column is income minus spending.</p></div>

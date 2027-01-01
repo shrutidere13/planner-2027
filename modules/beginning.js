@@ -129,7 +129,7 @@ export default function beginning(ctx) {
           <div class="env-back"></div><div class="env-flap"></div><div class="env-front"></div>
           <button class="wax" data-act="letter-open" aria-label="${ready ? 'Open the letter' : 'Open early'}">${ic('heart')}</button>
         </div>
-        <p class="env-note">${ready ? 'It is December. Your letter is ready to open.' : `Sealed${L.sealedOn ? ` on ${new Date(L.sealedOn).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}` : ''}. Opens on 1 December ${y}.`}</p>
+        <p class="env-note">${ready ? 'It is December. Your letter is ready to open.' : `Sealed${L.sealedOn ? ` on ${new Date(L.sealedOn).toLocaleDateString('hi-IN-u-nu-latn', { day: 'numeric', month: 'long' })}` : ''}. Opens on 1 December ${y}.`}</p>
         ${ready ? '' : `<div class="countdown"><b>${days}</b><span>days to go</span></div>`}
         <button class="btn ${ready ? 'primary' : 'ghost'}" data-act="letter-open">${ready ? 'Open my letter' : 'Peek early'}</button>
       </div>`;

@@ -1,7 +1,7 @@
 // Meal planner: a recipe box (with nutrition) and a week board you drag recipes onto.
 // Mouse: drag a recipe card onto a slot. Touch: drag by the grip, or tap a recipe then tap a slot.
 export default function meals(ctx) {
-  const { ROUTES, ACT, HOOKS, MONTHS, DAY_NAMES, $, $$, esc, ic, newId, load, save, store, cache, iso, fromIso, addDays, sameDay, short, weekStartOf, plannerToday, toast, rerender, saveImage, fillImages, loadMonth, mKey } = ctx;
+  const { ROUTES, ACT, HOOKS, MONTHS, DAY_NAMES, DAY_SHORT, $, $$, esc, ic, newId, load, save, store, cache, iso, fromIso, addDays, sameDay, short, weekStartOf, plannerToday, toast, rerender, saveImage, fillImages, loadMonth, mKey } = ctx;
   const KEY = 'meals';
   const SLOTS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snack', 'Snack'], ['dinner', 'Dinner']];
   const NUTR = [['cal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g'], ['fibre', 'Fibre', 'g'], ['sugar', 'Sugar', 'g']];
@@ -240,7 +240,7 @@ export default function meals(ctx) {
     const tot = weekTotals[i];
     const pct = Math.min(1, tot.cal / (T.cal || 1));
     return `<div class="wb-day ${sameDay(d, today) ? 'today' : ''}">
-                  <div class="wb-dayhead"><b>${DAY_NAMES[d.getDay()].slice(0, 3)}</b><span>${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</span></div>
+                  <div class="wb-dayhead"><b>${DAY_SHORT[d.getDay()]}</b><span>${d.getDate()} ${ctx.MON_SHORT[d.getMonth()]}</span></div>
                   ${SLOTS.map(([s, label]) => `<div class="slot-drop" data-day="${di}" data-slot="${s}" ${picked ? 'data-act="slot-place"' : ''}>
                     <span class="sd-label">${label}</span>
                     ${(D.plan[di]?.[s] || []).map((rid, j) => { const r = recipeOf(D, rid); return r ? `<div class="meal-chip" data-day="${di}" data-slot="${s}" data-j="${j}" data-rid="${rid}" style="--bg:url('${r.img ? '' : `img/${r.theme || 'lettuce'}.jpg`}')">

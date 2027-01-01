@@ -98,8 +98,8 @@ function scatter(seed, n, draw, { box = [70, 110, 230, 300], min = 0.7, max = 1.
 // The words printed on each month's card.
 function cardText(y, color, num, name, lines, word, wordColor = color, x = 150) {
   return `<g text-anchor="middle" fill="${color}">
-    <text x="${x}" y="${y}" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="2">${num}</text>
-    <text x="${x}" y="${y + 21}" font-family="Inter, sans-serif" font-size="${name.length > 8 ? 15 : name.length > 7 ? 17 : 20}" font-weight="800" letter-spacing="1">${name}</text>
+    <text x="${x}" y="${y - 7}" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="2">${num}</text>
+    <text x="${x}" y="${y + 22}" font-family="Amita, Nirmala UI, serif" font-size="23" font-weight="700">${name}</text>
     ${lines.map((l, i) => `<text x="${x}" y="${y + 42 + i * 13}" font-family="Inter, sans-serif" font-size="9.5" font-weight="500">${l}</text>`).join('')}
     ${word ? `<text x="${x}" y="${y + 50 + lines.length * 13 + 12}" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="${word.length > 7 ? 14 : 18}" font-weight="600" fill="${wordColor}">“${word}”</text>` : ''}
   </g>`;
@@ -120,7 +120,7 @@ export const MONTH_THEMES = [
   { accent: '#B3243B', word: 'Celebrate', line: 'You made it. Be proud of you.' },
 ];
 
-const NAMES = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const NAMES = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 const split = (s) => { const w = s.split(' '); const h = Math.ceil(w.length / 2); return [w.slice(0, h).join(' '), w.slice(h).join(' ')]; };
 
 // Each month is its own composition: pattern, card shape, colours and motifs.

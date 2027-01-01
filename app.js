@@ -6,7 +6,7 @@
 import {
   C, wavyPath, scallopCircle, monthArt, MONTH_THEMES,
   EMOJI_STICKERS, WORD_STICKERS, NOTE_COLORS,
-} from './art.js?v=4';
+} from './art.js?v=6';
 import * as cfg from './firebase-config.js?v=7';
 
 // Simple line icons (drawn for this planner), used instead of emojis in the interface.
@@ -59,6 +59,7 @@ const ICON = {
   cup: '<path d="M4 9h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5h-2M8 3.5c0 1.5 1.5 1.5 1.5 3M12 3.5c0 1.5 1.5 1.5 1.5 3"/>',
   bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 20.5h6M8 7.5c2-3 6-3 8 0M12 4v3.5"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4.5h6V7M3 12.5h18"/>',
+  grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   bag: '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10V6.5a3 3 0 016 0V10"/>',
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.5 2 1.6 3 2.6 3.4C12.4 7 13 4.6 14.6 3c.2 3.1 3.9 5.6 3.9 11.2 0 3.9-2.6 6.8-6.5 6.8z"/><path d="M12 21c-1.6 0-2.8-1.1-2.8-2.7 0-1.9 1.6-2.6 2.2-4.3 1 .9 3.4 2 3.4 4.3 0 1.6-1.2 2.7-2.8 2.7z"/>',
@@ -90,8 +91,17 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const DEMO = LOCAL && new URLSearchParams(location.search).has('demo');
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+const MON_SHORT = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुला', 'अग', 'सितं', 'अक्टू', 'नवं', 'दिसं'];
+const MON_TINY = ['ज', 'फ़', 'मा', 'अ', 'म', 'जू', 'जु', 'अ', 'सि', 'अ', 'न', 'दि'];
+const MON_ROMAN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Weekdays in Hindi. Every name ends in वार, so the short form is the name without it.
+const DAY_NAMES = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+const DAY_SHORT = DAY_NAMES.map((n) => n.slice(0, -3));
+const DAY_TINY = ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श'];
+const DAY_ROMAN = ['Ravivaar', 'Somvaar', 'Mangalvaar', 'Budhvaar', 'Guruvaar', 'Shukravaar', 'Shanivaar'];
+const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
+const fmtHour = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'am' : 'pm'}`;
 const MOODS = [
   { id: 'great', label: 'Great', e: '😄', c: '#D6246E' },
   { id: 'happy', label: 'Happy', e: '🙂', c: '#F07AAA' },
@@ -116,20 +126,21 @@ const MTABS = [['start', 'Start of the month', 'sun'], ['end', 'End of the month
 const MTAB_OF = { overview: 'start', plan: 'start', trackers: 'end', money: 'end', review: 'end' };
 // The planner is organised by WHEN you use each page. Every page appears exactly once.
 const CHAPTERS = [
-  { n: '01', id: 'before', name: 'Before the year starts', color: '#D6246E', pat: 'stripes', quote: 'New year, same heart, braver plans.',
+  { n: '01', id: 'before', name: 'Naya Saal', hi: 'नया साल', en: 'Before the year starts', color: '#D6246E', pat: 'stripes', quote: 'New year, same heart, braver plans.',
     pages: [['hello', 'Hello, 2027!', 'sparkle'], ['letter', 'Letter to future me', 'envelope'], ['leave', 'Leave behind, let in', 'loop'], ['about', 'All about me', 'smile'], ['rules', 'My life rules', 'heart'], ['mindset', 'Affirmations & gratitude', 'bulb'],
       ['vision', 'Vision board', 'image'], ['goals', 'Yearly goals', 'target'], ['things', '27 things for 2027', 'list'], ['bucket', 'Bucket lists', 'list'],
       ['career', 'Career plans', 'briefcase'], ['year', 'Year calendar & dates', 'calendar'], ['holidays', 'Holidays', 'flag']] },
-  { n: '02', id: 'daily', name: 'Daily', color: '#B3243B', pat: 'gingham', quote: 'Small days make a big life.',
+  { n: '02', id: 'daily', name: 'Roz', hi: 'रोज़', en: 'Daily', color: '#B3243B', pat: 'gingham', quote: 'Small days make a big life.',
     pages: [['day', 'Start of the day', 'sun'], ['eve', 'End of the day', 'moon'], ['dump', 'Brain dump', 'bulb'], ['cafes', 'Cafe hopping', 'cup'], ['moments', 'Moments', 'sparkle']] },
-  { n: '03', id: 'weekly', name: 'Weekly', color: '#2E7D4F', pat: 'greenstripe', quote: 'Plan the week, then live it.',
+  { n: '03', id: 'weekly', name: 'Hafta', hi: 'हफ़्ता', en: 'Weekly', color: '#2E7D4F', pat: 'greenstripe', quote: 'Plan the week, then live it.',
     pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['season', '12-week goals', 'target'], ['meals', 'Meal planner', 'bowl']] },
-  { n: '04', id: 'monthly', name: 'Monthly', color: '#E8891C', pat: 'swirl', quote: 'One chapter at a time.', months: true,
+  { n: '04', id: 'monthly', name: 'Mahina', hi: 'महीना', en: 'Monthly', color: '#E8891C', pat: 'swirl', quote: 'One chapter at a time.', months: true,
     pages: [['challenges', 'Monthly challenges', 'flag'], ['photos', 'Photo of the month', 'camera'], ['cycle', 'Period tracker', 'drop'], ['wishlist', 'Wishlist', 'gift'], ['bingo', '2027 bingo', 'grid'], ['puzzle', 'Word search', 'search']] },
-  { n: '05', id: 'end', name: 'At the end of 2027', color: '#8E2A6E', pat: 'stars', quote: 'Look what you did this year.',
+  { n: '05', id: 'end', name: 'Saal', hi: 'साल', en: 'At the end of 2027', color: '#8E2A6E', pat: 'stars', quote: 'Look what you did this year.',
     pages: [['wrapped', 'My year, wrapped', 'gift'], ['highlights', 'Highlights', 'trophy'], ['pixels', 'Year in pixels', 'grid'], ['awards', 'My 2027 awards', 'sticker'], ['health', 'Health & trackers', 'leaf'], ['finances', 'Finances', 'wallet'],
       ['people', 'People & places', 'people'], ['letters', 'Thank-you letters', 'mail'], ['capsule', '2028 time capsule', 'lock']] },
 ];
+const hindi = (id, cls = '') => `<span class="hi ${cls}" lang="hi">${CHAPTERS.find((c) => c.id === id).hi}</span>`;
 const FOOT = [['contents', 'Contents', 'book'], ['notes', 'Notes', 'note'], ['settings', 'Settings', 'gear']];
 const PAGE = Object.fromEntries([...CHAPTERS.flatMap((c) => (c.pages || []).map(([id, label, e]) => [id, { label, e, ch: c }])), ...FOOT.map(([id, label, e]) => [id, { label, e }])]);
 const chapterOf = (route) => (route.startsWith('m-') ? CHAPTERS.find((c) => c.months) : PAGE[route]?.ch || null);
@@ -216,7 +227,7 @@ const fromIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new 
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const sameDay = (a, b) => iso(a) === iso(b);
-const short = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+const short = (d) => `${d.getDate()} ${MON_SHORT[d.getMonth()]}`;
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const weekStartOf = (d) => addDays(d, -((d.getDay() - S.weekStart + 7) % 7));
 const weekdayOrder = () => Array.from({ length: 7 }, (_, i) => (i + S.weekStart) % 7);
@@ -623,16 +634,16 @@ function buildMenu() {
   $('#sidebar').innerHTML = `
     <a class="side-brand" href="#/contents" title="Contents"><span class="brand-book" aria-hidden="true"></span><span><b>${esc(S.title || 'Planner')}</b><i>${S.year} planner & journal</i></span></a>
     <nav class="side-chapters" aria-label="Chapters">${CHAPTERS.map((ch) => `<details class="side-ch" data-ch="${ch.id}" style="--ch:${ch.color}">
-      <summary><span class="ch-n">${ch.n}</span><span class="ch-name">${ch.name}</span>${ic('down', 'ch-caret')}</summary>
-      <div class="ch-pages">${ch.months ? `<div class="side-months">${MONTHS.map((n, i) => `<a href="#/m/${i + 1}/start" data-route="m-${i + 1}" style="--accent:${MONTH_THEMES[i].accent}" class="${i === cur ? 'now' : ''}">${n.slice(0, 3)}</a>`).join('')}</div>
+      <summary><span class="ch-n">${ch.n}</span><span class="ch-name">${ch.name} ${hindi(ch.id)}<small>${ch.en}</small></span>${ic('down', 'ch-caret')}</summary>
+      <div class="ch-pages">${ch.months ? `<div class="side-months">${MONTHS.map((n, i) => `<a href="#/m/${i + 1}/start" data-route="m-${i + 1}" style="--accent:${MONTH_THEMES[i].accent}" class="${i === cur ? 'now' : ''}">${MON_SHORT[i]}</a>`).join('')}</div>
         ${MTABS.map(([id, label, e]) => `<a class="side-link" href="#/m/${cur + 1}/${id}" data-route="mpart-${id}" data-mpart="${id}">${ic(e)}${label}</a>`).join('')}` : ''}
         ${(ch.pages || []).map(link).join('')}</div>
     </details>`).join('')}</nav>
     <div class="side-foot">${[...FOOT, ...(isAdmin ? [['members', 'People', 'people']] : [])].map(link).join('')}</div>`;
   $('#bottomNav').innerHTML = `
-    <a href="#/day" data-route="day">${ic('sun')}Today</a>
-    <a href="#/week" data-route="week">${ic('pen')}Week</a>
-    <a href="#/m/${cur + 1}/start" data-route="m">${ic('moon')}Month</a>
+    <a href="#/day" data-route="day">${ic('sun')}Roz</a>
+    <a href="#/week" data-route="week">${ic('pen')}Hafta</a>
+    <a href="#/m/${cur + 1}/start" data-route="m">${ic('moon')}Mahina</a>
     <a href="#/meals" data-route="meals">${ic('bowl')}Meals</a>
     <button data-act="menu">${ic('menu')}More</button>`;
   document.title = `${S.title || 'Planner'} ${S.year}`;
@@ -652,12 +663,12 @@ function markNav(route, title) {
   $$('.side-ch').forEach((d) => { d.open = d.dataset.ch === ch?.id; });
   document.body.dataset.ch = ch?.id || '';
   document.body.style.setProperty('--ch', ch?.color || '#D6246E');
-  $('#crumbs').innerHTML = ch ? `<span class="ch-tag">${ch.n}</span><span class="crumb-ch">${ch.name}</span> <small>› ${title}</small>` : title;
+  $('#crumbs').innerHTML = ch ? `<span class="ch-tag">${ch.n}</span><span class="crumb-ch">${ch.name}</span> ${hindi(ch.id)} <small>› ${title}</small>` : title;
   document.body.classList.remove('menu-open');
   $('#scrim').hidden = true;
 }
 const subtabs = (tabs, cur, href) => `<nav class="subtabs" aria-label="Pages">${tabs.map(([id, label, ico]) => `<a href="${href(id)}" class="${id === cur ? 'on' : ''}">${ic(ico)}${label}</a>`).join('')}</nav>`;
-const pageHead = (eyebrow, title) => `<header class="page-head"><div><p class="eyebrow">${eyebrow}</p><h1 class="month-title">${title}</h1></div></header>`;
+const pageHead = (eyebrow, title, ch) => `<header class="page-head"><div><p class="eyebrow">${ch ? hindi(ch, 'hi-mark') : ''}${eyebrow}</p><h1 class="month-title">${title}</h1></div></header>`;
 
 // Field builders: data-k is the page key, data-p the path inside it.
 const bind = (k, p) => `data-k="${k}" data-p="${p}"`;
@@ -673,7 +684,7 @@ const todoList = (k, D, di) => {
   const ref = (i) => `data-k="${k}" data-iso="${di}" data-i="${i}"`;
   return `<ul class="checklist todos">${todos.map((t, i) => (t.moved || t.dropped
     ? `<li class="moved"><span class="moved-t">${esc(t.t)}</span><small>${t.moved ? `moved to ${short(fromIso(t.moved))}` : 'let go'}</small><button class="x" data-act="del-todo" ${ref(i)} aria-label="Remove task">×</button></li>`
-    : `<li class="${t.done ? 'done' : ''} ${t.star ? 'starred' : ''}">${chk(k, D, `daily.${di}.todos.${i}.done`)}${inp(k, D, `daily.${di}.todos.${i}.t`, 'aria-label="Task"')}${t.from ? `<small class="from-tag" title="Carried over from ${short(fromIso(t.from))}">${ic('loop')}${short(fromIso(t.from))}</small>` : ''}<button class="star-btn ${t.star ? 'on' : ''}" data-act="star-todo" ${ref(i)} aria-pressed="${!!t.star}" title="${t.star ? 'Remove from Top 3' : 'Add to Top 3'}">${ic('star')}</button><button class="x" data-act="del-todo" ${ref(i)} aria-label="Remove task">×</button></li>`)).join('')}</ul>
+    : `<li class="${t.done ? 'done' : ''} ${t.star ? 'starred' : ''}" data-task ${ref(i)}>${ctx.taskGrip(k, di, i, t)}${chk(k, D, `daily.${di}.todos.${i}.done`)}${inp(k, D, `daily.${di}.todos.${i}.t`, 'aria-label="Task"')}${t.at ? `<small class="at-tag">${fmtHour(Number(t.at))}</small>` : ''}${t.from ? `<small class="from-tag" title="Carried over from ${short(fromIso(t.from))}">${ic('loop')}${short(fromIso(t.from))}</small>` : ''}<button class="star-btn ${t.star ? 'on' : ''}" data-act="star-todo" ${ref(i)} aria-pressed="${!!t.star}" title="${t.star ? 'Remove from Top 3' : 'Add to Top 3'}">${ic('star')}</button><button class="x" data-act="del-todo" ${ref(i)} aria-label="Remove task">×</button></li>`)).join('')}</ul>
     <input class="add-line" id="add-${di}" placeholder="+ add a task" data-enter="add-todo" data-k="${k}" data-iso="${di}" aria-label="Add a task">`;
 };
 
@@ -900,7 +911,6 @@ const dayPage = async (dayIso, part) => {
   const G = { ...DEFAULT_SETTINGS.goals, ...(S.goals || {}) };
   const water = Number(T.water[dn] || 0);
   const nowH = isToday ? t.getHours() : -1;
-  const fmtHour = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'am' : 'pm'}`;
   const rail = await ctx.seasonRail();
   const extra = part === 'end' ? (await Promise.all(HOOKS.day.map((f) => f(d)))).join('') : '';
   const num = (metric, label, ph) => `<input type="number" min="0" inputmode="numeric" ${bind(k, `track.${metric}.${dn}`)} value="${v(T, `${metric}.${dn}`)}" placeholder="${ph}" aria-label="${label}" data-bar="#bar-${metric}" data-max="${G[metric]}">`;
@@ -918,7 +928,7 @@ const dayPage = async (dayIso, part) => {
           <div class="carry-h"><h3>${ic('clock')}Pending tasks <em>${pending.length}</em></h3>
             <button class="btn primary small" data-act="carry-all" data-to="${di}">Move all ${isToday ? 'to today' : 'here'}</button></div>
           <p class="hint">Not finished on earlier days. Star one to put it in your Top 3.</p>
-          <ul class="carry">${pending.map((p) => `<li><span class="carry-t">${esc(p.task.t)}<small>${DAY_NAMES[fromIso(p.iso).getDay()].slice(0, 3)} ${short(fromIso(p.iso))}</small></span>
+          <ul class="carry">${pending.map((p) => `<li><span class="carry-t">${esc(p.task.t)}<small>${DAY_SHORT[fromIso(p.iso).getDay()]} ${short(fromIso(p.iso))}</small></span>
             <button class="star-btn" data-act="carry-star" ${pref(p)} title="Move here and add to Top 3" aria-label="Add to Top 3">${ic('star')}</button>
             <button class="btn ghost small" data-act="carry" ${pref(p)}>${isToday ? 'Today' : 'Move here'}</button>
             <button class="carry-ok" data-act="carry-done" ${pref(p)} title="It's done" aria-label="Mark done">${ic('check')}</button>
@@ -932,7 +942,7 @@ const dayPage = async (dayIso, part) => {
             <ol class="top3 strips">${[0, 1, 2].map((n) => {
     const x = top[n];
     return x
-      ? `<li class="${x.task.done ? 'done' : ''}">${chk(k, M, `daily.${di}.todos.${x.i}.done`, `aria-label="Done: ${esc(x.task.t)}"`)}${inp(k, M, `daily.${di}.todos.${x.i}.t`, 'class="top3-t" aria-label="Top 3 task"')}<button class="star-btn on" data-act="star-todo" data-k="${k}" data-iso="${di}" data-i="${x.i}" title="Remove from Top 3" aria-label="Remove from Top 3">${ic('star')}</button></li>`
+      ? `<li class="${x.task.done ? 'done' : ''}" data-task data-k="${k}" data-iso="${di}" data-i="${x.i}">${ctx.taskGrip(k, di, x.i, x.task)}${chk(k, M, `daily.${di}.todos.${x.i}.done`, `aria-label="Done: ${esc(x.task.t)}"`)}${inp(k, M, `daily.${di}.todos.${x.i}.t`, 'class="top3-t" aria-label="Top 3 task"')}${x.task.at ? `<small class="at-tag">${fmtHour(Number(x.task.at))}</small>` : ''}<button class="star-btn on" data-act="star-todo" data-k="${k}" data-iso="${di}" data-i="${x.i}" title="Remove from Top 3" aria-label="Remove from Top 3">${ic('star')}</button></li>`
       : `<li class="slot-empty"><em>${['The one that matters most', 'Next up', 'If there is time'][n]}</em></li>`;
   }).join('')}</ol>
             ${top.length < 3 ? `<p class="hint top3-hint">${ic('star')}Star ${top.length ? 'more tasks' : 'up to 3 tasks'} below to fill your Top 3.</p>` : ''}
@@ -942,11 +952,11 @@ const dayPage = async (dayIso, part) => {
             <h3 class="mt">Habits</h3>
             ${ctx.habitGrid(M, d)}
           </div>
-          <div class="ds-right schedule">${Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<label class="slot ${h === nowH ? 'now' : ''}"><span>${fmtHour(h)}</span>${inp(k, M, `daily.${di}.plan.${pad(h)}`, `placeholder=" " aria-label="${fmtHour(h)}"`)}</label>`).join('')}</div>
+          <div class="ds-right schedule">${HOURS.map((h) => `<div class="slot ${h === nowH ? 'now' : ''}" data-hour="${pad(h)}"><span>${fmtHour(h)}</span><div class="slot-in">${ctx.slotTasks(k, di, D0.todos, pad(h))}${inp(k, M, `daily.${di}.plan.${pad(h)}`, `placeholder=" " aria-label="${fmtHour(h)}"`)}</div></div>`).join('')}</div>
         </div>
         <div class="sheet home-card">
           <h3>${ic('calendar')}Coming up</h3>
-          <ul class="soon">${soon.slice(0, 5).map(([x, label, e]) => `<li><span class="badge">${x.getDate()}</span><span class="soon-m">${MONTHS[x.getMonth()].slice(0, 3)}</span><b>${esc(label)}</b><span class="soon-tag ${e === 'Holiday' ? 'hol' : ''}">${e}</span></li>`).join('') || '<li class="empty">Nothing in the next few weeks.</li>'}</ul>
+          <ul class="soon">${soon.slice(0, 5).map(([x, label, e]) => `<li><span class="badge">${x.getDate()}</span><span class="soon-m">${MON_SHORT[x.getMonth()]}</span><b>${esc(label)}</b><span class="soon-tag ${e === 'Holiday' ? 'hol' : ''}">${e}</span></li>`).join('') || '<li class="empty">Nothing in the next few weeks.</li>'}</ul>
         </div>
 `;
   const boardEnd = () => `
@@ -985,23 +995,23 @@ const dayPage = async (dayIso, part) => {
             <button class="btn primary" data-act="add-expense">Add</button>
             ${otherInput('class="dsx-other"')}${otherList(M)}
           </div>
-          <a class="card-link" href="#/m/${m + 1}/money">${ic('wallet')}See ${MONTHS[m]}'s money</a>
+          <a class="card-link" href="#/m/${m + 1}/money">${ic('wallet')}See money for ${MONTHS[m]}</a>
         </div>
 `;
   return {
-    title: `${isToday ? '' : `${DAY_NAMES[d.getDay()].slice(0, 3)} ${short(d)} · `}${DTABS.find((x) => x[0] === base)[1]}`,
+    title: `${isToday ? '' : `${DAY_SHORT[d.getDay()]} ${short(d)} · `}${DTABS.find((x) => x[0] === base)[1]}`,
     decor: `day-${di}`,
-    update() { const el = $('#toGo'); if (el) el.textContent = toGo(); },
+    update() { const el = $('#toGo'); if (el) el.textContent = toGo(); ctx.syncChips(); },
     html: `<section class="home" style="--accent:${MONTH_THEMES[m].accent}">
       <div class="home-hero pop-hero">
         <div class="pop-text">
           <div class="mh-row">
             <a class="mh-arrow ${inYearRange(prev) ? '' : 'off'}" href="#/${base}/${iso(prev)}" aria-label="Previous day">‹</a>
-            <p class="eyebrow">${isToday || !dayIso ? (part === 'end' ? `How was today${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}?` : `${hello}${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}!`) : eyebrow}</p>
+            <p class="eyebrow">${hindi('daily', 'hi-mark')}${isToday || !dayIso ? (part === 'end' ? `How was today${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}?` : `${hello}${S.owner ? `, ${esc(S.owner.split(' ')[0])}` : ''}!`) : eyebrow}</p>
             <a class="mh-arrow ${inYearRange(next) ? '' : 'off'}" href="#/${base}/${iso(next)}" aria-label="Next day">›</a>
           </div>
-          <h1 class="pop-day" style="--n:${DAY_NAMES[d.getDay()].length - 3}" aria-label="${DAY_NAMES[d.getDay()]}"><span aria-hidden="true">${DAY_NAMES[d.getDay()].slice(0, -3)}</span><em aria-hidden="true">day</em></h1>
-          <p class="pop-date">${d.getDate()} ${MONTHS[m]}</p>
+          <h1 class="pop-day" style="--n:3" lang="hi" aria-label="${DAY_NAMES[d.getDay()]}"><span aria-hidden="true">${DAY_NAMES[d.getDay()].slice(0, -3)}</span><em aria-hidden="true">वार</em></h1>
+          <p class="pop-date">${d.getDate()} ${MONTHS[m]} <small>${DAY_ROMAN[d.getDay()]}</small></p>
           ${!isToday && !dayIso && t.getFullYear() < y ? `<p class="home-word">${daysTo} days until ${y} begins</p>` : ''}
           ${tags.length ? `<p class="day-tags">${tags.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}
           ${aff && part !== 'end' ? `<p class="home-aff">${ic('bulb')}<span>${esc(aff)}</span></p>` : ''}
@@ -1046,7 +1056,7 @@ ROUTES.week = async (wIso) => {
     const di = iso(d);
     const hol = holidayOf(d.getFullYear(), d.getMonth(), d.getDate());
     return `<article class="day-card ${!inYearRange(d) ? 'outside' : ''} ${sameDay(d, today) ? 'today' : ''}">
-      <header><span class="badge big">${d.getDate()}</span><div><b><a href="#/day/${di}">${DAY_NAMES[d.getDay()]}</a></b><small>${MONTHS[d.getMonth()].slice(0, 3)}${hol ? ` · <em>${hol}</em>` : ''}</small></div></header>
+      <header><span class="badge big">${d.getDate()}</span><div><b><a href="#/day/${di}">${DAY_NAMES[d.getDay()]}</a></b><small>${DAY_ROMAN[d.getDay()]} · ${MON_SHORT[d.getMonth()]}${hol ? ` · <em>${hol}</em>` : ''}</small></div></header>
       ${todoList(k, D, di)}
       ${area(k, D, `daily.${di}.note`, 'class="lined" rows="2" placeholder="Notes"')}
     </article>`;
@@ -1059,7 +1069,7 @@ ROUTES.week = async (wIso) => {
     html: `<section class="month" style="--accent:${MONTH_THEMES[m].accent}">
       <header class="month-head"><div class="mh-row">
         <a class="mh-arrow ${okPrev ? '' : 'off'}" href="#/week/${iso(prevW)}" aria-label="Previous week">‹</a>
-        <div class="mh-title"><p class="eyebrow">week of</p><h1 class="month-title">${short(ws)} – ${short(addDays(ws, 6))}</h1></div>
+        <div class="mh-title"><p class="eyebrow">${hindi('weekly', 'hi-mark')}week of</p><h1 class="month-title">${short(ws)} – ${short(addDays(ws, 6))}</h1></div>
         <a class="mh-arrow ${okNext ? '' : 'off'}" href="#/week/${iso(nextW)}" aria-label="Next week">›</a>
       </div>${subtabs(WTABS, 'week', (id) => `#/${id}/${iso(ws)}`)}${sameDay(weekStartOf(plannerToday()), ws) ? '' : `<a class="btn ghost" href="#/week">${ic('back')} This week</a>`}</header>
       <div class="spread week">
@@ -1108,7 +1118,7 @@ ROUTES.weekrev = async (wIso) => {
     html: `<section class="month" style="--accent:${MONTH_THEMES[m].accent}">
       <header class="month-head"><div class="mh-row">
         <a class="mh-arrow ${okPrev ? '' : 'off'}" href="#/weekrev/${iso(prevW)}" aria-label="Previous week">‹</a>
-        <div class="mh-title"><p class="eyebrow">looking back on</p><h1 class="month-title">${short(ws)} – ${short(addDays(ws, 6))}</h1></div>
+        <div class="mh-title"><p class="eyebrow">${hindi('weekly', 'hi-mark')}looking back on</p><h1 class="month-title">${short(ws)} – ${short(addDays(ws, 6))}</h1></div>
         <a class="mh-arrow ${okNext ? '' : 'off'}" href="#/weekrev/${iso(nextW)}" aria-label="Next week">›</a>
       </div>${subtabs(WTABS, 'weekrev', (id) => `#/${id}/${iso(ws)}`)}</header>
       <div class="spread">
@@ -1122,7 +1132,7 @@ ROUTES.weekrev = async (wIso) => {
             ${stat('drop', total(vals('water')), 'glasses of water')}
             ${stat('dumbbell', `${total(vals('workout'))} min`, 'of movement')}
           </div>
-          <div class="wk-moods">${per.map((x) => `<a href="#/eve/${iso(x.d)}" style="--c:${x.mood?.c || '#F3E6EA'}" title="${DAY_NAMES[x.d.getDay()]}${x.mood ? `: ${x.mood.label}` : ''}"><i></i><span>${DAY_NAMES[x.d.getDay()].slice(0, 2)}</span></a>`).join('')}</div>
+          <div class="wk-moods">${per.map((x) => `<a href="#/eve/${iso(x.d)}" style="--c:${x.mood?.c || '#F3E6EA'}" title="${DAY_NAMES[x.d.getDay()]}${x.mood ? `: ${x.mood.label}` : ''}"><i></i><span>${DAY_SHORT[x.d.getDay()]}</span></a>`).join('')}</div>
           ${focus.trim() ? `<div class="soft-box"><h4>At the start of the week I wanted to</h4><p class="wk-focus">${esc(focus)}</p></div>` : ''}
         </div>
         <div class="page">
@@ -1148,7 +1158,7 @@ async function vMonth(m, want) {
   const head = `<header class="month-head pop-month">
       <div class="mh-row">
         <a class="mh-arrow ${m === 0 ? 'off' : ''}" href="#/m/${Math.max(1, m)}/${tab}" aria-label="Previous month">‹</a>
-        <div class="mh-title"><p class="eyebrow">${y}</p><h1 class="month-title" style="--n:${MONTHS[m].length}">${MONTHS[m]}</h1><em class="pop-script" aria-hidden="true">${MONTH_THEMES[m].word.toLowerCase()}</em></div>
+        <div class="mh-title"><p class="eyebrow">${hindi('monthly', 'hi-mark')}${MON_ROMAN[m]} ${y}</p><h1 class="month-title" style="--n:${MONTHS[m].length}">${MONTHS[m]}</h1><em class="pop-script" aria-hidden="true">${MONTH_THEMES[m].word.toLowerCase()}</em></div>
         <canvas class="halftone" data-src="${ctx.flowerFor(m)}" aria-hidden="true"></canvas>
         <a class="mh-arrow ${m === 11 ? 'off' : ''}" href="#/m/${Math.min(12, m + 2)}/${tab}" aria-label="Next month">›</a>
       </div>
@@ -1209,7 +1219,7 @@ async function tOverview(m, M) {
     html: `<div class="spread cover-spread">
       <div class="page"><figure class="art-card portrait">${monthArt(m)}</figure></div>
       <div class="page">
-        <div class="cal">${weekdayOrder().map((i) => `<div class="cal-dow">${DAY_NAMES[i].slice(0, 3)}</div>`).join('')}${cells}</div>
+        <div class="cal">${weekdayOrder().map((i) => `<div class="cal-dow">${DAY_SHORT[i]}</div>`).join('')}${cells}</div>
         <p class="hint">Tap a date to open that day. Birthdays and key dates come from the Year calendar.</p>
       </div>
     </div>`,
@@ -1268,7 +1278,7 @@ async function tTrackers(m, M, key) {
         <h3 class="section-h">Mood bloom</h3>
         <svg viewBox="0 0 300 300" class="bloom">${petals}
           <circle cx="150" cy="150" r="42" fill="${accent}"/>
-          <text x="150" y="146" text-anchor="middle" fill="#fff" font-family="Fraunces" font-style="italic" font-size="20">${MONTHS[m].slice(0, 3)}</text>
+          <text x="150" y="146" text-anchor="middle" fill="#fff" font-family="Fraunces" font-style="italic" font-size="20">${MON_SHORT[m]}</text>
           <text x="150" y="166" text-anchor="middle" fill="#fff" opacity=".8" font-size="11">${Object.keys(M.mood).length}/${n} days</text>
         </svg>
         <p class="hint">Pick a mood, then tap a petal for that day.</p>
@@ -1347,7 +1357,7 @@ async function tMoney(m, M, key) {
         <div class="card">
           <h3 class="tape">Add an expense</h3>
           <div class="expense-form">
-            <select id="exDay" aria-label="Day">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${new Date().getDate() === i + 1 && new Date().getMonth() === m ? 'selected' : ''}>${i + 1} ${MONTHS[m].slice(0, 3)}</option>`).join('')}</select>
+            <select id="exDay" aria-label="Day">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${new Date().getDate() === i + 1 && new Date().getMonth() === m ? 'selected' : ''}>${i + 1} ${MON_SHORT[m]}</option>`).join('')}</select>
             <input id="exItem" placeholder="Spent on…" data-enter="add-expense" aria-label="Spent on">
             <select id="exCat" aria-label="Category" data-change="cat-other">${CATS.map((c) => `<option value="${c.id}">${c.label}</option>`).join('')}</select>
             ${otherInput('id="exOther"')}${otherList(M)}
@@ -1441,7 +1451,7 @@ ROUTES.year = async () => {
   const today = new Date();
   const kds = [...Y.keyDates].map((k, i) => ({ ...k, i })).sort((a, b) => a.date.localeCompare(b.date));
   return {
-    html: `${pageHead('the whole year', `${y} at a glance`)}
+    html: `${pageHead('the whole year', `${y} at a glance`, 'end')}
     <div class="year-grid">${MONTHS.map((name, m) => {
       const lead = (new Date(y, m, 1).getDay() - S.weekStart + 7) % 7;
       let cells = '<span></span>'.repeat(lead);
@@ -1454,13 +1464,13 @@ ROUTES.year = async () => {
         cells += `<a href="#/day/${iso(date)}" class="${sameDay(date, today) ? 'today' : ''} ${has ? 'has' : ''} ${kd ? 'kd' : ''}" style="${md ? `--mc:${md.c}` : ''}">${d}</a>`;
       }
       return `<div class="mini-month" style="--accent:${MONTH_THEMES[m].accent}"><a class="mini-title" href="#/m/${m + 1}/start">${name}</a>
-        <div class="mini-grid">${weekdayOrder().map((i) => `<b>${DAY_NAMES[i][0]}</b>`).join('')}${cells}</div></div>`;
+        <div class="mini-grid">${weekdayOrder().map((i) => `<b>${DAY_TINY[i]}</b>`).join('')}${cells}</div></div>`;
     }).join('')}</div>
     <div class="sheet keydates">
       <h3 class="tape">Birthdays & key dates</h3>
       <p class="hint">Add them once here. They show on every month calendar and on your Today page.</p>
       <div class="kd-form"><input type="date" id="kdDate" min="${y}-01-01" max="${y}-12-31" aria-label="Date"><input id="kdLabel" placeholder="Mom's birthday, rent due…" data-enter="add-keydate" aria-label="What is it"><button class="btn primary" data-act="add-keydate">Add</button></div>
-      <ul class="kd-list">${kds.map((k) => { const [mm, dd] = k.date.split('-').map(Number); return `<li><span class="badge">${dd}</span><span>${MONTHS[mm - 1].slice(0, 3)}</span><b>${esc(k.label)}</b><button class="x" data-act="del-keydate" data-i="${k.i}" aria-label="Remove">×</button></li>`; }).join('') || '<li class="empty">Nothing added yet.</li>'}</ul>
+      <ul class="kd-list">${kds.map((k) => { const [mm, dd] = k.date.split('-').map(Number); return `<li><span class="badge">${dd}</span><span>${MON_SHORT[mm - 1]}</span><b>${esc(k.label)}</b><button class="x" data-act="del-keydate" data-i="${k.i}" aria-label="Remove">×</button></li>`; }).join('') || '<li class="empty">Nothing added yet.</li>'}</ul>
     </div>`,
   };
 };
@@ -1475,7 +1485,7 @@ ROUTES.holidays = async () => {
     html: `${pageHead('the whole year', `Holidays ${y}`)}
     ${next ? `<div class="next-holiday"><span>${daysTo === 0 ? 'Today!' : `in ${daysTo} days`}</span><b>${next.name}</b><small>${DAY_NAMES[next.date.getDay()]}, ${short(next.date)}</small></div>` : ''}
     <div class="sheet holidays-sheet">
-      <table class="hol-table">${list.map((h) => `<tr class="${h.date < today ? 'past' : ''}"><td style="color:${MONTH_THEMES[h.date.getMonth()].accent}">${MONTHS[h.date.getMonth()].slice(0, 3).toUpperCase()} ${pad(h.date.getDate())}</td><td>${DAY_NAMES[h.date.getDay()].slice(0, 3).toUpperCase()}</td><td>${h.name}</td></tr>`).join('')}</table>
+      <table class="hol-table">${list.map((h) => `<tr class="${h.date < today ? 'past' : ''}"><td style="color:${MONTH_THEMES[h.date.getMonth()].accent}">${MON_SHORT[h.date.getMonth()].toUpperCase()} ${pad(h.date.getDate())}</td><td>${DAY_SHORT[h.date.getDay()].toUpperCase()}</td><td>${h.name}</td></tr>`).join('')}</table>
       <p class="hint">${HOLIDAYS_BY_YEAR[y] ? 'Festival dates follow the Indian calendar and can shift by a day in some states.' : 'Only fixed-date holidays are listed for this year.'}</p>
     </div>`,
   };
@@ -1486,7 +1496,7 @@ ROUTES.pixels = async () => {
   const Ms = await loadAllMonths();
   return {
     html: `${pageHead('one square per day, coloured by mood', `${y} in pixels`)}
-    <div class="sheet"><div class="pixels-wrap"><table class="pixels"><thead><tr><th></th>${MONTHS.map((n) => `<th>${n[0]}</th>`).join('')}</tr></thead><tbody>
+    <div class="sheet"><div class="pixels-wrap"><table class="pixels"><thead><tr><th></th>${MON_TINY.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>
       ${Array.from({ length: 31 }, (_, d) => `<tr><th>${d + 1}</th>${MONTHS.map((_, m) => {
     if (d + 1 > daysIn(y, m)) return '<td class="nope"></td>';
     const md = moodOf(Ms[m].mood[d + 1]);
@@ -1606,14 +1616,14 @@ ROUTES.contents = async () => {
       </a>
       <a class="tile tile-month" href="#/m/${m + 1}/start" aria-label="Open ${MONTHS[m]}">${monthArt(m).replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}<span class="tm-label">${MONTHS[m]}<small>“${MONTH_THEMES[m].word}”</small></span></a>
       ${CHAPTERS.map((ch) => `<a class="tile ch-card pat-${ch.pat} tile-${ch.id}" style="--ch:${ch.color}" href="${href(ch)}">
-        <span class="ch-card-n">${ch.n}</span>
-        <span class="ch-card-name">${ch.name}</span>
+        <span class="ch-card-n hi" lang="hi">${ch.hi}</span>
+        <span class="ch-card-name">${ch.name}<small>${ch.en}</small></span>
         <span class="ch-card-quote">${ch.quote}</span>
-        <span class="ch-card-pages">${[ch.months ? 'January to December' : '', ...ch.pages.map((p) => p[1])].filter(Boolean).join(' · ')}</span>
+        <span class="ch-card-pages">${[ch.months ? `${MONTHS[0]} – ${MONTHS[11]}` : '', ...ch.pages.map((p) => p[1])].filter(Boolean).join(' · ')}</span>
         <span class="tile-go">${ic('arrow')}</span>
       </a>`).join('')}
     </div>
-    ${marquee(['before', 'daily', 'weekly', 'monthly', 'the end of the year'], 'mq-reverse mq-outline')}
+    ${marquee(CHAPTERS.map((c) => c.hi), 'mq-reverse mq-outline')}
   </section>`,
   };
 };
@@ -1912,7 +1922,7 @@ ROUTES.settings = async () => {
         <label>Planner year ${sel('year', [2026, 2027, 2028, 2029, 2030].map((y) => [y, y]))}</label>
         <label>This planner belongs to ${inp(k, S, 'owner')}</label>
         <label>If found, contact ${inp(k, S, 'contact')}</label>
-        <label>Week starts on ${sel('weekStart', [[1, 'Monday'], [0, 'Sunday']])}</label>
+        <label>Week starts on ${sel('weekStart', [[1, 'सोमवार (Monday)'], [0, 'रविवार (Sunday)']])}</label>
         <label>Currency ${sel('currency', [['₹', '₹ Rupee'], ['$', '$ Dollar'], ['€', '€ Euro'], ['£', '£ Pound']])}</label>
       </div>
       <h3 class="set-h" id="daily-goals">${ic('target')}My daily goals</h3>
@@ -2502,7 +2512,7 @@ async function onUser(u) {
 }
 // ---------- modules: each chapter's newer pages live in ./modules ----------
 const ctx = {
-  ROUTES, ACT, HOOKS, PAGE, CHAPTERS, METRICS, MONTHS, DAY_NAMES, MOODS, CATS, MONTH_THEMES, DEFAULT_SETTINGS, C,
+  ROUTES, ACT, HOOKS, PAGE, CHAPTERS, METRICS, MONTHS, MON_SHORT, MON_TINY, DAY_NAMES, DAY_SHORT, HOURS, fmtHour, MOODS, CATS, MONTH_THEMES, DEFAULT_SETTINGS, C,
   $, $$, esc, ic, newId, pad, wavyPath, scallopCircle, monthArt, helloArt,
   load, save, store, cache, timers, loadMonth, loadYear, loadMe, mKey, yKey,
   iso, fromIso, daysIn, addDays, sameDay, short, startOfDay, weekStartOf, weekdayOrder, plannerToday, money, moodOf, iconOf, elapsedDays, holidayOf,
@@ -2512,5 +2522,5 @@ const ctx = {
   access, normEmail, DEMO,
   inYear: (d) => (d.getFullYear() < S.year ? new Date(S.year, 0, 1) : d),
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus'].map((name) => import(`./modules/${name}.js?v=75`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus', 'schedule'].map((name) => import(`./modules/${name}.js?v=80`).then((mod) => mod.default(ctx))));
 boot();

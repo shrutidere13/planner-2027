@@ -30,9 +30,9 @@ export default function fun(ctx) {
     const done = MONTHS.filter((_, m) => F[id]?.[m]?.done).length;
     return `<div class="sheet challenge" style="--c:${color}">
       <div class="ch-top"><span class="ch-icon">${ic(icon)}</span><div><h3>${label}</h3><p>${prompt}</p></div><div class="ch-score"><b>${done}</b>/12</div></div>
-      <div class="month-dots">${MONTHS.map((n, m) => `<button class="mdot ${F[id]?.[m]?.done ? 'on' : ''} ${m === nowMonth() ? 'now' : ''}" data-act="ch-toggle" data-c="${id}" data-m="${m}" aria-pressed="${!!F[id]?.[m]?.done}" title="${n}">${n.slice(0, 3)}</button>`).join('')}</div>
+      <div class="month-dots">${MONTHS.map((n, m) => `<button class="mdot ${F[id]?.[m]?.done ? 'on' : ''} ${m === nowMonth() ? 'now' : ''}" data-act="ch-toggle" data-c="${id}" data-m="${m}" aria-pressed="${!!F[id]?.[m]?.done}" title="${n}">${ctx.MON_SHORT[m]}</button>`).join('')}</div>
       <details class="ch-notes"><summary>Notes for each month</summary>
-        <div class="ch-note-grid">${MONTHS.map((n, m) => `<label><span>${n.slice(0, 3)}</span>${inp(k, F, `${id}.${m}.note`, `placeholder="what I did…" aria-label="${label} ${n}"`)}</label>`).join('')}</div></details>
+        <div class="ch-note-grid">${MONTHS.map((n, m) => `<label><span>${ctx.MON_SHORT[m]}</span>${inp(k, F, `${id}.${m}.note`, `placeholder="what I did…" aria-label="${label} ${n}"`)}</label>`).join('')}</div></details>
     </div>`;
   }
   const shelf = (F) => MONTHS.map((n, m) => {
@@ -77,7 +77,7 @@ export default function fun(ctx) {
         <div class="ch-top"><span class="ch-icon">${ic('book')}</span><div><h3>Read 12 books</h3><p>One book a month. Fill the shelf.</p></div><div class="ch-score"><b>${MONTHS.filter((_, m) => F.books[m]?.done).length}</b>/12</div></div>
         <div class="shelf" id="shelf">${shelf(F)}</div>
         <details class="ch-notes" open><summary>My books</summary>
-          <div class="book-rows">${MONTHS.map((n, m) => `<div class="book-row"><span>${n.slice(0, 3)}</span>${inp(k, F, `books.${m}.title`, `placeholder="Title" aria-label="${n} book title" data-shelf`)}${inp(k, F, `books.${m}.author`, 'placeholder="Author" aria-label="Author"')}<label class="read-tick">${chk(k, F, `books.${m}.done`, 'data-shelf')}<span>read</span></label></div>`).join('')}</div></details>
+          <div class="book-rows">${MONTHS.map((n, m) => `<div class="book-row"><span>${ctx.MON_SHORT[m]}</span>${inp(k, F, `books.${m}.title`, `placeholder="Title" aria-label="${n} book title" data-shelf`)}${inp(k, F, `books.${m}.author`, 'placeholder="Author" aria-label="Author"')}<label class="read-tick">${chk(k, F, `books.${m}.done`, 'data-shelf')}<span>read</span></label></div>`).join('')}</div></details>
       </div>
       ${monthRow(F, 'kindness', 'Random acts of kindness', '#8E5BB5', 'gift', 'One thoughtful thing for someone else, every month.')}
       <a class="sheet challenge photo-link" href="#/photos" style="--c:#E8891C"><span class="ch-icon">${ic('camera')}</span><div><h3>Photo of the month</h3><p>Capture one favourite moment each month. Open the gallery.</p></div>${ic('arrow')}</a>`,

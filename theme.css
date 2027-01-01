@@ -1534,3 +1534,73 @@ canvas.halftone.ready { opacity: 1; }
   .pop-month .month-title { font-size: min(3.6rem, calc(66vw / (var(--n) * .68))); }
 }
 @media (prefers-reduced-motion: reduce) { .tangle-card, .dec.stuck .foil { animation: none; } }
+
+/* v71: Hindi section names */
+.hi, .curtain-in b.hi, .ch-card-n.hi { font-family: 'Amita', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', sans-serif; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.ch-name .hi { margin-left: .25rem; font-size: 1.02em; color: var(--pink-soft); }
+.ch-name small { display: block; margin-top: .1rem; font-size: .7rem; font-weight: 500; opacity: .72; }
+.crumbs .hi { font-size: .95em; }
+.hi-mark { display: inline-block; margin-right: .6rem; padding: .22rem .6rem .1rem; border-radius: 7px; background: var(--ch); color: #fff; font-size: 1rem; line-height: 1.25; vertical-align: middle; transform: rotate(-2deg); }
+.ch-card-n.hi, .bento .ch-card .ch-card-n.hi { font-size: clamp(3rem, 2rem + 2.4vw, 4.6rem); line-height: 1.12; }
+.ch-card-name small { display: block; margin-top: .35rem; font: 600 .8rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; opacity: .9; }
+.curtain-in b.hi { line-height: 1.1; }
+.curtain-in small { font-size: 1rem; font-weight: 600; opacity: .9; }
+.ch-card .ch-card-n.hi { -webkit-text-stroke: 9px var(--ch); paint-order: stroke fill; text-shadow: none; margin-left: 3px; }
+.ch-card.tile-weekly::before, .ch-card.tile-monthly::before, .ch-card.tile-end::before { height: 100%; }
+.mq-reverse .mq-track span { font-family: 'Amita', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', sans-serif; letter-spacing: 0; color: var(--mq); -webkit-text-stroke: 0; line-height: 1.3; }
+@media (max-width: 700px) { .crumbs .ch-tag { display: none; } .bento .ch-card::before, .bento .ch-card.tile-weekly::before { height: 118%; border-radius: 50% 50% 0 0 / 30% 30% 0 0; } .bento .ch-card.tile-before::before { height: 100%; } }
+
+/* v74: Hindi weekdays */
+:root { --serif: 'Fraunces', 'Amita', 'Nirmala UI', Georgia, serif; --sans: 'Inter', 'Amita', 'Nirmala UI', system-ui, sans-serif; --poster: 'Bricolage Grotesque', 'Amita', 'Nirmala UI', 'Inter', system-ui, sans-serif; }
+.cal-dow, .cy-week span, .wk-moods a, .mini-grid b { letter-spacing: 0; } .cal-dow { font-size: .82rem; } .cy-week span, .wk-moods a { font-size: .8rem; } .mini-grid b { font-size: .7rem; }
+.home-hero .pop-day { letter-spacing: 0; line-height: 1.12; margin: -.06em 0 0; padding-right: .62em; font-size: min(9.5rem, 36cqw); font-family: 'Amita', 'Nirmala UI', sans-serif; }
+.pop-day span { padding: .1em .04em .02em 0; background-image: linear-gradient(var(--ink2) 0 62%, var(--crim) 62%); }
+.pop-day em { right: .2em; font-family: var(--hand); font-style: normal; font-weight: 700; letter-spacing: 0; font-size: .6em; line-height: 1.5; bottom: -.34em; }
+
+/* v74: drag tasks onto the schedule */
+.task-grip { display: none; flex: none; width: 24px; height: 32px; margin: 0 -.2rem 0 -.35rem; padding: 0; border: 0; background: none; color: inherit; opacity: .45; cursor: grab; touch-action: none; place-items: center; }
+.day-sheet .task-grip { display: grid; } .task-grip .ic { width: 18px; height: 18px; } .task-grip:hover, .task-grip:focus-visible { opacity: 1; }
+.at-tag { flex: none; padding: .15rem .45rem; border-radius: 99px; background: #1d1418; color: #fff; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.slot-in { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 3px 0; }
+.ds-right .slot { transition: background .15s; }
+.sched-chip { display: flex; align-items: center; gap: .4rem; min-width: 0; padding: .1rem .5rem .1rem .45rem; border-radius: 7px; background: #D6246E; color: #fff; cursor: grab; animation: pop-in .3s both; }
+.sched-chip b { flex: 1; min-width: 0; font: 400 1.12rem/1.2 var(--hand); overflow-wrap: anywhere; }
+.sched-chip .x { color: inherit; opacity: .8; }
+.sc-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 2px solid currentColor; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .sc-tick .ic { width: 12px; height: 12px; stroke-width: 3; opacity: 0; }
+.sched-chip.done { background: #F3DEE5; color: #7A5563; } .sched-chip.done b { text-decoration: line-through; } .sched-chip.done .sc-tick .ic { opacity: 1; }
+.sched-chip + input { min-height: 0; height: 24px; }
+.sched-lift { opacity: .4; }
+.sched-ghost { position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none; max-width: 240px; padding: .35rem .8rem; border-radius: 8px; background: #C4122F; color: #fff; font: 400 1.15rem/1.25 var(--hand); box-shadow: 0 12px 24px -8px rgba(40, 10, 25, .6); }
+.sched-dragging, .sched-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.sched-dragging .ds-right.schedule { box-shadow: inset 0 0 0 2px #F4A9C4; }
+.ds-right .slot.over, .ds-right .slot.now.over { background: #D3E34B; }
+.sched-what { margin: .4rem 0 .9rem; font: 400 1.3rem/1.25 var(--hand); }
+.sched-hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: .45rem; margin-bottom: 1rem; }
+.sched-hours button { min-height: 42px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font: 700 .9rem var(--sans); color: inherit; cursor: pointer; } .sched-hours button.on, .sched-hours button:hover { background: #C4122F; border-color: #C4122F; color: #fff; }
+.ds-right .slot { flex: 1 0 auto; } .sched-chip + input { flex: none; }
+.slot-in > input { min-width: 0; }
+
+/* v77: Hindi words in Amita, a brush-calligraphy face */
+.hi, .curtain-in b.hi, .ch-card-n.hi, .mq-reverse .mq-track span { font-weight: 700; }
+.hi { line-height: 1; } .ch-name .hi, .crumbs .hi { display: inline-block; font-size: 1.12em; margin-block: -.3em; }
+.hi-mark { padding: .3rem .7rem .2rem; font-size: 1.05rem; line-height: 1.2; }
+.home-hero .pop-day { font-family: 'Amita', 'Nirmala UI', serif; font-weight: 700; line-height: 1.3; margin: -.12em 0 -.06em; }
+.pop-day span { padding: .06em .08em 0 0; background-image: linear-gradient(var(--ink2) 0 60%, var(--crim) 60%); }
+.pop-day em { font-family: 'Amita', 'Nirmala UI', serif; line-height: 1.6; bottom: -.3em; }
+.ch-card-n.hi, .bento .ch-card .ch-card-n.hi { line-height: 1.35; margin-block: -.15em; }
+.mq-reverse .mq-track span { line-height: 1.5; }
+
+/* v78: Hindi month names */
+.pop-month .month-title { margin: -.05em 0 0; font: 700 clamp(3.4rem, 1rem + 7vw, 6.6rem)/1.3 'Amita', 'Nirmala UI', serif; letter-spacing: 0; }
+.pop-month .pop-script { margin-top: -.35em; }
+.side-months a { letter-spacing: 0; font-size: .86rem; line-height: 1.25; } .soon-m { letter-spacing: 0; font-size: .82rem; }
+.mini-title, .hl-month b { font-style: normal; font-family: 'Amita', 'Nirmala UI', serif; font-weight: 700; line-height: 1.4; }
+.pop-date small { margin-left: .35em; font: 600 .82rem var(--sans); opacity: .8; }
+.pixels th { font-size: .74rem; }
+/* small Hindi words need the bold cut to stay readable */
+.cal-dow, .cy-week span, .mini-grid b, .day-card header b { font-weight: 700; } .cal-dow { font-size: .9rem; } .day-card header b { font-size: 1.3rem; }
+/* room for the brush tails below the poster day */
+.home-hero .pop-day { padding-right: .78em; } .pop-day span { padding-bottom: .22em; margin-bottom: -.22em; }
+@media (max-width: 760px) { .pop-month .month-title { font-size: min(3.7rem, 16vw); } }
+.month-head:not(.pop-month) .month-title { line-height: 1.35; padding-right: .18em; }
+.ch-name .hi { margin-left: .15rem; font-size: 1.02em; white-space: nowrap; }

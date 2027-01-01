@@ -2,7 +2,7 @@
 // cycle and period length, and estimates the next periods, fertile window and ovulation.
 // Data: one doc, "cycle", not tied to the planner year (cycles cross from December into January).
 export default function cycle(ctx) {
-  const { ROUTES, ACT, HOOKS, esc, ic, load, save, inp, iso, fromIso, addDays, short, DAY_NAMES, MONTHS, pageHead, rerender, toast, weekdayOrder } = ctx;
+  const { ROUTES, ACT, HOOKS, esc, ic, load, save, inp, iso, fromIso, addDays, short, DAY_NAMES, DAY_SHORT, MONTHS, pageHead, rerender, toast, weekdayOrder } = ctx;
   const KEY = 'cycle';
   const FLOWS = [['spotting', 'Spotting'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']];
   const SYMPTOMS = [['cramps', 'Cramps'], ['headache', 'Headache'], ['bloating', 'Bloating'], ['backache', 'Back pain'], ['tender', 'Tender breasts'],
@@ -155,7 +155,7 @@ export default function cycle(ctx) {
               <h3>${MONTHS[m]} <span>${y}</span></h3>
               <button class="mh-arrow" data-act="cy-month" data-dir="1" aria-label="Next month">›</button>
             </header>
-            <div class="cy-week">${order.map((w) => `<span>${DAY_NAMES[w].slice(0, 2)}</span>`).join('')}</div>
+            <div class="cy-week">${order.map((w) => `<span>${DAY_SHORT[w]}</span>`).join('')}</div>
             <div class="cy-days">${'<span></span>'.repeat(lead)}${Array.from({ length: days }, (_, i) => cell(i + 1)).join('')}</div>
             <ul class="cy-legend">
               <li><i class="lg-flow"></i>Period</li><li><i class="lg-pred"></i>Expected period</li>
