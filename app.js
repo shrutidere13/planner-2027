@@ -911,6 +911,16 @@ const dayPage = async (dayIso, part) => {
   const slider = (metric, label) => `<input type="range" min="0" max="12" step="0.5" ${bind(k, `track.${metric}.${dn}`)} value="${T[metric][dn] ?? 0}" data-num="true" data-out="#out-${metric}" aria-label="${label}">`;
   // Start of the day: plan it. End of the day: how it went.
   const boardStart = () => `
+        ${pending.length ? `<div class="sheet home-card card-pending">
+          <div class="carry-h"><h3>${ic('clock')}Pending tasks <em>${pending.length}</em></h3>
+            <button class="btn primary small" data-act="carry-all" data-to="${di}">Move all ${isToday ? 'to today' : 'here'}</button></div>
+          <p class="hint">Not finished on earlier days. Star one to put it in your Top 3.</p>
+          <ul class="carry">${pending.map((p) => `<li><span class="carry-t">${esc(p.task.t)}<small>${DAY_NAMES[fromIso(p.iso).getDay()].slice(0, 3)} ${short(fromIso(p.iso))}</small></span>
+            <button class="star-btn" data-act="carry-star" ${pref(p)} title="Move here and add to Top 3" aria-label="Add to Top 3">${ic('star')}</button>
+            <button class="btn ghost small" data-act="carry" ${pref(p)}>${isToday ? 'Today' : 'Move here'}</button>
+            <button class="carry-ok" data-act="carry-done" ${pref(p)} title="It's done" aria-label="Mark done">${ic('check')}</button>
+            <button class="x" data-act="carry-drop" ${pref(p)} title="Let it go" aria-label="Let it go">×</button></li>`).join('')}</ul>
+        </div>` : ''}
         <div class="sheet home-card card-focus">
           <h3>${ic('target')}Top 3 today</h3>
           <ol class="top3">${[0, 1, 2].map((n) => {
@@ -922,15 +932,6 @@ const dayPage = async (dayIso, part) => {
           ${top.length < 3 ? `<p class="hint top3-hint">${ic('star')}Star ${top.length ? 'more tasks' : 'up to 3 tasks'} in your task list to fill your Top 3.</p>` : ''}
         </div>
         <div class="sheet home-card card-tasks">
-          ${pending.length ? `<div class="carry">
-            <div class="carry-h"><b>${ic('clock')}Still pending <em>${pending.length}</em></b>
-              <button class="btn primary small" data-act="carry-all" data-to="${di}">Move all ${isToday ? 'to today' : 'here'}</button></div>
-            <ul>${pending.map((p) => `<li><span class="carry-t">${esc(p.task.t)}<small>${DAY_NAMES[fromIso(p.iso).getDay()].slice(0, 3)} ${short(fromIso(p.iso))}</small></span>
-              <button class="star-btn" data-act="carry-star" ${pref(p)} title="Move here and add to Top 3" aria-label="Add to Top 3">${ic('star')}</button>
-              <button class="btn ghost small" data-act="carry" ${pref(p)}>${isToday ? 'Today' : 'Move here'}</button>
-              <button class="carry-ok" data-act="carry-done" ${pref(p)} title="It's done" aria-label="Mark done">${ic('check')}</button>
-              <button class="x" data-act="carry-drop" ${pref(p)} title="Let it go" aria-label="Let it go">×</button></li>`).join('')}</ul>
-          </div>` : ''}
           <h3>${ic('check')}Tasks</h3>
           ${todoList(k, M, di)}
         </div>
