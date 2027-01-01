@@ -1604,3 +1604,20 @@ canvas.halftone.ready { opacity: 1; }
 @media (max-width: 760px) { .pop-month .month-title { font-size: min(3.7rem, 16vw); } }
 .month-head:not(.pop-month) .month-title { line-height: 1.35; padding-right: .18em; }
 .ch-name .hi { margin-left: .15rem; font-size: 1.02em; white-space: nowrap; }
+
+/* v80: wishes gather into a bouquet */
+.bouquet { position: relative; margin: .2rem 0 1rem; padding: .6rem .6rem 1rem; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 36%, #FFF9F0 0, #FCE3EA 62%, #F7CBD9 100%); cursor: pointer; } .bouquet.empty { cursor: default; }
+.bq-stage { position: relative; width: 100%; max-width: 430px; aspect-ratio: 400 / 460; margin: 0 auto; }
+.bq-back, .bq-front { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .bq-back { filter: drop-shadow(0 8px 14px rgba(140, 40, 80, .16)); } .bq-front { z-index: 30; filter: drop-shadow(0 6px 10px rgba(120, 20, 60, .25)); }
+.bq-flowers { position: absolute; inset: 0; z-index: 10; clip-path: polygon(0 0, 100% 0, 100% 56%, 80% 58%, 55% 81%, 45% 81%, 20% 58%, 0 56%); }
+.bq-flowers img { position: absolute; width: auto; max-width: none; transform-origin: 50% 12%; transform: translateX(-50%) rotate(var(--a)); filter: drop-shadow(0 3px 3px rgba(70, 20, 40, .22)); transition: scale .25s, translate .25s; pointer-events: none;
+  animation: bq-in .8s cubic-bezier(.2, .9, .3, 1.15) var(--d) backwards, bq-sway var(--sw) ease-in-out calc(var(--d) + .8s) infinite alternate; }
+.bouquet.settled .bq-flowers img { animation: bq-sway var(--sw) ease-in-out infinite alternate; }
+.bouquet.settled .bq-flowers img.fresh { animation: bq-drop 1s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.bq-flowers img.held { scale: 1.14; translate: 0 -5%; z-index: 29 !important; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 8px 8px rgba(70, 20, 40, .35)); }
+@keyframes bq-in { from { opacity: 0; transform: translate(-50%, 45%) rotate(0) scale(.6); } }
+@keyframes bq-drop { from { opacity: 0; transform: translate(-50%, -60%) rotate(calc(var(--a) + 24deg)); } }
+@keyframes bq-sway { from { rotate: -1deg; } to { rotate: 1deg; } }
+.bq-tag { position: relative; z-index: 31; width: fit-content; max-width: 92%; margin: .2rem auto 0; padding: .4rem 1.1rem; border-radius: 8px; background: #fff; color: #8C1B3F; font: 400 1.2rem/1.3 var(--hand); text-align: center; overflow-wrap: anywhere; box-shadow: 0 4px 10px -4px rgba(120, 20, 60, .4); }
+@media (prefers-reduced-motion: reduce) { .bouquet .bq-flowers img, .bouquet.settled .bq-flowers img.fresh { animation: none; } }
+.welcome-page .add-line { margin-bottom: .9rem; }

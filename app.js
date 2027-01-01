@@ -2522,5 +2522,5 @@ const ctx = {
   access, normEmail, DEMO,
   inYear: (d) => (d.getFullYear() < S.year ? new Date(S.year, 0, 1) : d),
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus', 'schedule'].map((name) => import(`./modules/${name}.js?v=80`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus', 'schedule'].map((name) => import(`./modules/${name}.js?v=83`).then((mod) => mod.default(ctx))));
 boot();

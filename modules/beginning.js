@@ -198,6 +198,90 @@ export default function beginning(ctx) {
     return options.length ? options[(list.length * 3) % options.length] : counts.indexOf(least);
   };
 
+  // The bouquet: stems meet at the ribbon (200, 372) and the heads fan out in rows, the back row tallest.
+  // More wishes add rows and make each flower a little smaller, so it fills out instead of crowding.
+  const bouquetSpots = (n) => {
+    const rows = n <= 3 ? 1 : n <= 7 ? 2 : n <= 13 ? 3 : n <= 21 ? 4 : n <= 32 ? 5 : 6;
+    const caps = Array.from({ length: rows }, (_, r) => 3 + r);
+    const sum = caps.reduce((a, c) => a + c, 0);
+    const count = caps.map((c) => Math.floor((n * c) / sum));
+    for (let left = n - count.reduce((a, c) => a + c, 0), r = rows - 1; left > 0; left--, r = (r - 1 + rows) % rows) count[r]++;
+    const size = [235, 205, 182, 164, 148, 134][rows - 1];
+    const spots = [];
+    count.forEach((c, r) => {
+      const reach = rows === 1 ? 0.8 : 0.4 + 0.6 * (r / (rows - 1));
+      const wide = rows === 1 ? 17 * (c - 1) : 52 + 14 * (r / (rows - 1)) + (c > 4 ? 6 : 0);
+      for (let s = 0; s < c; s++) {
+        const a = ((c === 1 ? 0 : -wide + (2 * wide * s) / (c - 1)) * Math.PI) / 180;
+        const wob = (((s * 37 + r * 53) % 13) - 6) / 6;
+        const x = 200 + 158 * reach * Math.sin(a), y = 262 - 212 * reach * Math.cos(a) + wob * 7;
+        spots.push({ x, y, z: 20 - r * 3 + (s % 2), size: size * (1 + wob * 0.05), turn: (Math.atan2(x - 200, 372 - y) * 180) / Math.PI });
+      }
+    });
+    return spots;
+  };
+  // Give each flower a place away from others of its kind.
+  const arrange = (list) => {
+    const free = bouquetSpots(list.length), placed = [];
+    return list.map((it) => {
+      const kind = flowerOf(it);
+      const gap = (p) => Math.min(999, ...placed.filter((q) => q.kind === kind).map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+      let k = free.findIndex((p) => gap(p) > 120);
+      if (k < 0) k = free.reduce((b, p, i) => (gap(p) > gap(free[b]) ? i : b), 0);
+      const [spot] = free.splice(k, 1);
+      placed.push({ ...spot, kind });
+      return spot;
+    });
+  };
+  // Little white filler sprigs, so even a small bouquet looks full.
+  const sprigs = [-58, -38, -19, 2, 21, 40, 59].map((a, i) => {
+    const t = (a * Math.PI) / 180, len = 196 + (i % 3) * 20;
+    const ex = 200 + Math.sin(t) * len * 0.86, ey = 352 - Math.cos(t) * len;
+    const dots = Array.from({ length: 9 }, (_, d) => { const g = d * 2.4, r = 5 + d * 2.7; return `<circle cx="${(ex + Math.cos(g) * r).toFixed(1)}" cy="${(ey + Math.sin(g) * r).toFixed(1)}" r="${2.6 + (d % 3) * 0.7}"/>`; }).join('');
+    return `<path d="M200 352 Q${(200 + (ex - 200) * 0.35).toFixed(1)} ${(352 + (ey - 352) * 0.6).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#8DB48A" stroke-width="1.6" fill="none"/><g fill="#fff" stroke="#E9C9D5" stroke-width=".6">${dots}</g>`;
+  }).join('');
+  let fresh = '';   // the wish just added: only its flower drops in
+  let heldWish = ''; // the wish whose flower is lifted
+  const bouquet = (list) => {
+    const n = list.length, spots = arrange(list);
+    const held = list.find((x) => x.id === heldWish);
+    const still = fresh && list.some((x) => x.id === fresh);
+    const html = `<div class="bouquet ${n ? '' : 'empty'} ${still ? 'settled' : ''}" ${n ? 'data-act="bouquet-tap"' : ''}>
+            <div class="bq-stage">
+              <svg class="bq-back" viewBox="0 0 400 460" aria-hidden="true"><path d="M178 374 L34 214 Q70 206 88 160 Q138 196 200 150 Q262 196 312 160 Q330 206 366 214 L222 374Z" fill="#FFF6EC"/><path d="M178 374 L58 238 Q104 222 122 190 Q160 216 200 184 Q240 216 278 190 Q296 222 342 238 L222 374Z" fill="#FBDCE6"/>${sprigs}</svg>
+              <div class="bq-flowers" aria-hidden="true">${list.map((it, i) => {
+    const p = spots[i], f = FLOWERS[flowerOf(it)];
+    return `<img src="img/flowers/${f.file}.png" alt="" draggable="false" data-wish="${it.id}" data-x="${(p.x / 4).toFixed(2)}" data-y="${((p.y + p.size * 0.13) / 4.6).toFixed(2)}" class="${it.id === fresh ? 'fresh' : ''} ${it.id === heldWish ? 'held' : ''}" style="left:${(p.x / 4).toFixed(2)}%;top:${(p.y / 4.6).toFixed(2)}%;height:${(p.size / 4.6).toFixed(2)}%;--a:${p.turn.toFixed(1)}deg;--d:${Math.min(1.4, i * 0.07).toFixed(2)}s;--sw:${(3.8 + (i % 4) * 0.5).toFixed(1)}s;z-index:${p.z}">`;
+  }).join('')}</div>
+              <svg class="bq-front" viewBox="0 0 400 460" aria-hidden="true"><defs><pattern id="bqDots" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="6" cy="6" r="3" fill="#fff" opacity=".5"/></pattern></defs>
+                <path d="M181 372 L136 440 Q152 450 168 441 Q184 452 200 442 Q216 452 232 441 Q248 450 264 440 L219 372Z" fill="#DB4A80"/><path d="M200 372 L190 444 M192 372 L160 444 M208 372 L240 444" stroke="#B72C63" stroke-width="2" opacity=".5"/>
+                <path d="M338 230 Q300 262 196 306 L168 372 L224 374Z" fill="#E4588C"/><path d="M338 230 Q300 262 196 306 L168 372 L224 374Z" fill="url(#bqDots)"/>
+                <path d="M62 230 Q104 268 236 318 L230 374 L176 374Z" fill="#F07BA6"/><path d="M62 230 Q104 268 236 318 L230 374 L176 374Z" fill="url(#bqDots)"/><path d="M62 230 Q104 268 236 318" fill="none" stroke="#FFD5E3" stroke-width="3"/>
+                <g fill="#C4122F"><path d="M196 380 Q170 412 158 436 L172 431 L178 444 Q194 410 204 382Z"/><path d="M204 380 Q230 412 246 430 L232 430 L228 444 Q208 410 198 382Z"/><path d="M200 374 C176 344 136 340 134 364 C132 392 176 392 200 378Z"/><path d="M200 374 C224 344 264 340 266 364 C268 392 224 392 200 378Z"/></g>
+                <path d="M196 374 C178 358 154 352 148 362 M204 374 C222 358 246 352 252 362" stroke="#8C0A20" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="188" y="362" width="24" height="24" rx="8" fill="#A50D26"/><path d="M194 366 V382" stroke="#E8546A" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </div>
+            <p class="bq-tag" aria-live="polite">${held ? esc(held.t) : n ? `${n} ${n === 1 ? 'wish' : 'wishes'}, tied with love` : 'Your bouquet is waiting. Add a wish below.'}</p>
+          </div>`;
+    fresh = '';
+    return html;
+  };
+  // Flowers overlap, so the tap goes to the flower head nearest the finger.
+  ACT['bouquet-tap'] = async (el, e) => {
+    const box = $('.bq-stage', el).getBoundingClientRect();
+    const px = e?.clientX ?? 0, py = e?.clientY ?? 0;
+    let best = null, near = 70;
+    el.querySelectorAll('.bq-flowers img').forEach((im) => {
+      const d = Math.hypot(box.left + (im.dataset.x / 100) * box.width - px, box.top + (im.dataset.y / 100) * box.height - py);
+      if (d < near) { near = d; best = im; }
+    });
+    const list = (await loadB()).welcome;
+    heldWish = best && best.dataset.wish !== heldWish ? best.dataset.wish : '';
+    el.querySelectorAll('.held').forEach((x) => x.classList.remove('held'));
+    if (heldWish) best.classList.add('held');
+    const it = list.find((x) => x.id === heldWish);
+    $('.bq-tag', el).textContent = it ? it.t : `${list.length} ${list.length === 1 ? 'wish' : 'wishes'}, tied with love`;
+  };
+
   ROUTES.leave = async () => {
     const B = await loadB();
     const y = ctx.S.year;
@@ -216,28 +300,19 @@ export default function beginning(ctx) {
         </div>
         <div class="page welcome-page">
           <h3 class="section-h">Welcoming into my life</h3>
-          <p class="hint">Every wish you add plants a flower in your garden.</p>
-          <div class="garden ${B.welcome.length ? '' : 'empty'}" aria-hidden="true">
-            ${B.welcome.map((it, i) => {
-    const f = FLOWERS[flowerOf(it)], n = B.welcome.length;
-    const x = n === 1 ? 50 : 10 + (i / (n - 1)) * 80 + (((i * 37) % 9) - 4);
-    const h = 68 + ((i * 53) % 24);
-    return `<img class="bloom-img" src="img/flowers/${f.file}.png" alt="" draggable="false"
-              style="--x:${x}%;--h:${h}%;--d:${i * 0.09}s;--r:${((i * 29) % 11) - 5}deg;--sw:${3.6 + (i % 4) * 0.5}s;z-index:${10 + ((i * 7) % 5)}">`;
-  }).join('')}
-            <span class="garden-empty">Your garden is waiting. Add a wish below.</span>
-          </div>
+          <p class="hint">Every wish you add slips a flower into your bouquet. Tap a flower to read its wish.</p>
+          ${bouquet(B.welcome)}
+          <input class="add-line" id="addWelcome" placeholder="+ something I want more of" data-enter="welcome-add" aria-label="Something to welcome">
           <ul class="welcome-list">${B.welcome.map((it) => {
     const f = FLOWERS[flowerOf(it)];
     return `<li style="--c:${f.c}"><img src="img/flowers/${f.file}.png" alt="${f.name}" title="${f.name}">${esc(it.t)}<button class="x" data-act="welcome-del" data-id="${it.id}" aria-label="Remove">×</button></li>`;
   }).join('')}</ul>
-          <input class="add-line" id="addWelcome" placeholder="+ something I want more of" data-enter="welcome-add" aria-label="Something to welcome">
         </div>
       </div>`,
     };
   };
   ACT['leave-add'] = async (el) => { const t = el.value.trim(); if (!t) return; const B = await loadB(); B.leave.push({ id: newId(), t, gone: false }); save(key()); rerender('#addLeave'); };
-  ACT['welcome-add'] = async (el) => { const t = el.value.trim(); if (!t) return; const B = await loadB(); B.welcome.push({ id: newId(), t, f: nextFlower(B.welcome) }); save(key()); rerender('#addWelcome'); };
+  ACT['welcome-add'] = async (el) => { const t = el.value.trim(); if (!t) return; const B = await loadB(); fresh = newId(); heldWish = ''; B.welcome.push({ id: fresh, t, f: nextFlower(B.welcome) }); save(key()); rerender('#addWelcome'); };
   ACT['leave-del'] = async (el) => { const B = await loadB(); B.leave = B.leave.filter((x) => x.id !== el.dataset.id); save(key()); rerender(); };
   ACT['welcome-del'] = async (el) => { const B = await loadB(); B.welcome = B.welcome.filter((x) => x.id !== el.dataset.id); save(key()); rerender(); };
   ACT['let-go'] = async (el) => {
