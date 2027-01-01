@@ -146,11 +146,12 @@ export default function focus(ctx) {
         <div class="sheet season-top">
           <div class="st-num"><input type="number" step="any" inputmode="decimal" ${bind(k, p('now'))} value="${v(S, p('now'))}" placeholder="0" aria-label="Where I am now"><span>of</span>
             <input type="number" step="any" min="0" inputmode="decimal" ${bind(k, p('target'))} value="${v(S, p('target'))}" placeholder="100" aria-label="Target">${inp(k, S, p('unit'), 'class="st-unit" placeholder="km, lessons, ₹…" aria-label="Counted in"')}</div>
-          <div class="st-info">${inp(k, S, p('name'), `class="st-name" id="seasonName" placeholder="Name your goal…" aria-label="Goal"`)}
+          <div class="st-info">${inp(k, S, p('name'), `class="st-name" id="seasonName" placeholder="Name your goal…" aria-label="Goal" data-change="season-named"`)}
             <div class="weeks12" role="img" aria-label="Week ${wk} of 12">${Array.from({ length: 12 }, (_, i) => `<i class="${i + 1 < wk ? 'past' : i + 1 === wk ? 'now' : ''}"></i>`).join('')}</div>
             <p class="hint">Week ${wk} of 12 · ${short(fromIso(g.start))} to ${short(endOf(g))} <button class="linkish small inline" data-act="season-del">Remove goal</button></p></div>
           <div class="bar"><i id="seasonBar" style="width:${pct}%"></i></div>
         </div>
+        ${await ctx.goalCoach(`s-${g.id}`)}
         ${board}
         <input class="add-line season-step" id="seasonStep" placeholder="+ empty your head: one step, idea or worry at a time" data-enter="st-add" aria-label="Add a step">
         ${sorted ? lanes : ''}</section>`,
@@ -169,6 +170,7 @@ export default function focus(ctx) {
       if (location.hash === `#/season/${g.id}`) await rerender(); else { history.replaceState(null, '', `#/season/${g.id}`); await render(); }
       $('#seasonName')?.focus();
     },
+    'season-named'() { rerender(); },
     async 'season-del'() {
       const S = await loadSeason(); const g = await goalNow();
       if (!g || !confirm(`Remove "${g.name || 'this goal'}" and its ${g.tasks.length} step${g.tasks.length === 1 ? '' : 's'}? This can't be undone.`)) return;
@@ -182,7 +184,7 @@ export default function focus(ctx) {
     },
     async 'st-done'(el) {
       const t = await taskNow(el); if (!t) return;
-      t.done = !t.done; if (!t.done) { delete t.sent; t.lane ||= 'week'; }
+      t.done = !t.done; if (t.done) t.on = iso(plannerToday()); else { delete t.sent; delete t.on; t.lane ||= 'week'; }
       save(sKey()); rerender();
     },
     async 'st-lane'(el) { const t = await taskNow(el); if (t) { t.lane = el.value; save(sKey()); rerender(); } },

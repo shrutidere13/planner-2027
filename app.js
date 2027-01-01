@@ -13,6 +13,7 @@ import * as cfg from './firebase-config.js?v=7';
 const ICON = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   pen: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
   loop: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3L20 15.5"/><path d="M20 20v-4.5h-4.5"/>',
@@ -89,6 +90,11 @@ const CONFIGURED = !String(firebaseConfig.apiKey).startsWith('PASTE');
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 // Demo mode (this computer only): add ?demo to the address. Saves to this browser, not Firebase.
 const DEMO = LOCAL && new URLSearchParams(location.search).has('demo');
+// Demo only: ?demo&today=2027-03-01 shows the planner as it would look on that day.
+if (DEMO && new URLSearchParams(location.search).has('today')) {
+  const Real = Date, shift = new Real(`${new URLSearchParams(location.search).get('today')}T20:00:00`) - new Real();
+  globalThis.Date = class extends Real { constructor(...x) { if (x.length) super(...x); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
+}
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0';
 
 const MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
@@ -133,7 +139,7 @@ const CHAPTERS = [
   { n: '02', id: 'daily', name: 'Roz', hi: 'रोज़', en: 'Daily', color: '#B3243B', pat: 'gingham', quote: 'Small days make a big life.',
     pages: [['day', 'Start of the day', 'sun'], ['eve', 'End of the day', 'moon'], ['dump', 'Brain dump', 'bulb'], ['cafes', 'Cafe hopping', 'cup'], ['moments', 'Moments', 'sparkle']] },
   { n: '03', id: 'weekly', name: 'Hafta', hi: 'हफ़्ता', en: 'Weekly', color: '#2E7D4F', pat: 'greenstripe', quote: 'Plan the week, then live it.',
-    pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['season', '12-week goals', 'target'], ['meals', 'Meal planner', 'bowl']] },
+    pages: [['week', 'Start of the week', 'pen'], ['weekrev', 'End of the week', 'moon'], ['compass', 'Am I on track?', 'compass'], ['season', '12-week goals', 'target'], ['meals', 'Meal planner', 'bowl']] },
   { n: '04', id: 'monthly', name: 'Mahina', hi: 'महीना', en: 'Monthly', color: '#E8891C', pat: 'swirl', quote: 'One chapter at a time.', months: true,
     pages: [['challenges', 'Monthly challenges', 'flag'], ['photos', 'Photo of the month', 'camera'], ['cycle', 'Period tracker', 'drop'], ['wishlist', 'Wishlist', 'gift'], ['bingo', '2027 bingo', 'grid'], ['puzzle', 'Word search', 'search']] },
   { n: '05', id: 'end', name: 'Saal', hi: 'साल', en: 'At the end of 2027', color: '#8E2A6E', pat: 'stars', quote: 'Look what you did this year.',
@@ -913,6 +919,8 @@ const dayPage = async (dayIso, part) => {
   const nowH = isToday ? t.getHours() : -1;
   const rail = await ctx.seasonRail();
   const extra = part === 'end' ? (await Promise.all(HOOKS.day.map((f) => f(d)))).join('') : '';
+  const moveCard = part === 'end' ? await ctx.moveCard(d) : '';
+  const pushCard = part === 'end' ? '' : await ctx.pushCard(d);
   const num = (metric, label, ph) => `<input type="number" min="0" inputmode="numeric" ${bind(k, `track.${metric}.${dn}`)} value="${v(T, `${metric}.${dn}`)}" placeholder="${ph}" aria-label="${label}" data-bar="#bar-${metric}" data-max="${G[metric]}">`;
   const bar = (metric) => `<div class="bar thin"><i id="bar-${metric}" style="width:${Math.min(100, (Number(T[metric][dn] || 0) / G[metric]) * 100)}%"></i></div>`;
   const hiddenM = S.hideMetrics || [];
@@ -924,6 +932,7 @@ const dayPage = async (dayIso, part) => {
   const toGo = () => { const left = D0.todos.filter((x) => !x.done && !x.moved && !x.dropped && String(x.t || '').trim()).length; return left ? `${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][left] || left} to go` : D0.todos.some((x) => x.done) ? 'all done' : 'a clean page'; };
   // Start of the day: plan it. End of the day: how it went.
   const boardStart = () => `
+        ${pushCard}
         ${pending.length ? `<div class="sheet home-card card-pending">
           <div class="carry-h"><h3>${ic('clock')}Pending tasks <em>${pending.length}</em></h3>
             <button class="btn primary small" data-act="carry-all" data-to="${di}">Move all ${isToday ? 'to today' : 'here'}</button></div>
@@ -970,6 +979,7 @@ const dayPage = async (dayIso, part) => {
           <h3>${ic('note')}How did today go?</h3>
           ${area(k, M, `daily.${di}.note`, 'class="lined" rows="5" placeholder="What happened, what you felt, little moments…"')}
         </div>
+        ${moveCard}
         <div class="sheet home-card card-body">
           <h3>${ic('target')}Daily goals<a class="card-edit" href="#/settings" title="Change your daily goals">${ic('pen')}</a></h3>
           <div class="trackers">
@@ -1001,7 +1011,7 @@ const dayPage = async (dayIso, part) => {
   return {
     title: `${isToday ? '' : `${DAY_SHORT[d.getDay()]} ${short(d)} · `}${DTABS.find((x) => x[0] === base)[1]}`,
     decor: `day-${di}`,
-    update() { const el = $('#toGo'); if (el) el.textContent = toGo(); ctx.syncChips(); },
+    update(src) { const el = $('#toGo'); if (el) el.textContent = toGo(); ctx.syncChips(); ctx.moveRefresh(src); },
     html: `<section class="home" style="--accent:${MONTH_THEMES[m].accent}">
       <div class="home-hero pop-hero">
         <div class="pop-text">
@@ -1109,6 +1119,7 @@ ROUTES.weekrev = async (wIso) => {
   const sleep = vals('sleep');
   const moods = MOODS.map((md) => ({ ...md, n: per.filter((x) => x.mood?.id === md.id).length })).sort((a, b) => b.n - a.n);
   const focus = getPath(W, `${wp}.focus`) || '';
+  const goalRev = await ctx.goalReview(days[0], days[6]);
   const okPrev = prevW.getFullYear() === y || addDays(prevW, 6).getFullYear() === y;
   const okNext = nextW.getFullYear() === y;
   const stat = (icon, big, small) => `<div class="stat"><span>${ic(icon)}</span><p><b>${big}</b>${small}</p></div>`;
@@ -1133,6 +1144,7 @@ ROUTES.weekrev = async (wIso) => {
             ${stat('dumbbell', `${total(vals('workout'))} min`, 'of movement')}
           </div>
           <div class="wk-moods">${per.map((x) => `<a href="#/eve/${iso(x.d)}" style="--c:${x.mood?.c || '#F3E6EA'}" title="${DAY_NAMES[x.d.getDay()]}${x.mood ? `: ${x.mood.label}` : ''}"><i></i><span>${DAY_SHORT[x.d.getDay()]}</span></a>`).join('')}</div>
+          ${goalRev}
           ${focus.trim() ? `<div class="soft-box"><h4>At the start of the week I wanted to</h4><p class="wk-focus">${esc(focus)}</p></div>` : ''}
         </div>
         <div class="page">
@@ -1411,6 +1423,7 @@ async function tReview(m, M, key) {
   const moved = Object.values(M.track?.workout || {}).reduce((sm, x) => sm + Number(x || 0), 0);
   const todos = Object.values(M.daily).flatMap((d) => d.todos || []);
   const spent = M.budget.items.reduce((s, it) => s + Number(it.amt || 0), 0);
+  const goalRev = await ctx.goalReview(new Date(y, m, 1), new Date(y, m, n));
   return {
     html: `<div class="spread">
       <div class="page">
@@ -1435,6 +1448,7 @@ async function tReview(m, M, key) {
           <div class="stat"><span>${ic('check')}</span><p><b>${todos.filter((t) => t.done).length} of ${todos.length}</b>daily tasks done</p></div>
           <div class="stat"><span>${ic('wallet')}</span><p><b>${money(spent)}</b>spent</p></div>
         </div>
+        ${goalRev}
         <p class="hint">Your wins here also appear on the year's Highlights page.</p>
       </div>
     </div>`,
@@ -1526,21 +1540,25 @@ ROUTES.highlights = async () => {
 ROUTES.goals = async () => {
   const k = yKey();
   const Y = await loadYear();
-  const prog = (g) => (g.steps.length ? g.steps.filter((s) => s.done).length / g.steps.length : 0);
+  const coaches = Object.fromEntries(await Promise.all(GOAL_AREAS.map(async ([id]) => [id, await ctx.goalCoach(`y-${id}`)])));
+  const prog = (g) => (Number(g.target) ? Math.min(1, Number(g.now || 0) / Number(g.target)) : g.steps.length ? g.steps.filter((s) => s.done).length / g.steps.length : 0);
   return {
     html: `${pageHead('one big goal for each part of life', `Goals for ${S.year}`)}
     <div class="goals-grid">${GOAL_AREAS.map(([id, label, e, c]) => {
       const g = Y.goals[id];
       return `<div class="goal" style="--c:${c}">
         <span class="goal-num">${label.toUpperCase()}</span>
-        ${inp(k, Y, `goals.${id}.title`, `class="goal-title" placeholder="My ${label.toLowerCase()} goal…" aria-label="${label} goal"`)}
+        ${inp(k, Y, `goals.${id}.title`, `class="goal-title" placeholder="My ${label.toLowerCase()} goal…" aria-label="${label} goal" data-change="goal-named"`)}
         ${inp(k, Y, `goals.${id}.why`, 'class="goal-why" placeholder="Why it matters to me"')}
         <label class="mini-label">By <input type="date" ${bind(k, `goals.${id}.by`)} value="${v(Y, `goals.${id}.by`)}"></label>
+        ${coaches[id]}
+        ${Number(g.target) ? `<label class="mini-label goal-now"><input type="number" min="0" step="any" inputmode="decimal" ${bind(k, `goals.${id}.now`)} value="${v(Y, `goals.${id}.now`)}" placeholder="0" aria-label="Where I am now"> of ${Number(g.target).toLocaleString()} ${esc(g.unit || '')}</label>` : ''}
         <ul class="checklist">${g.steps.map((s, si) => `<li class="${s.done ? 'done' : ''}">${chk(k, Y, `goals.${id}.steps.${si}.done`)}${inp(k, Y, `goals.${id}.steps.${si}.t`)}<button class="x" data-act="del-step" data-g="${id}" data-i="${si}" aria-label="Remove step">×</button></li>`).join('')}</ul>
         <input class="add-line" id="step-${id}" placeholder="+ add an action step" data-enter="add-step" data-g="${id}">
         <div class="bar"><i data-goal="${id}" style="width:${prog(g) * 100}%"></i></div></div>`;
-    }).join('')}</div>`,
-    update() { GOAL_AREAS.forEach(([id]) => { const b = $(`[data-goal="${id}"]`); if (b) b.style.width = `${prog(Y.goals[id]) * 100}%`; }); },
+    }).join('')}</div>
+    <a class="btn primary big goals-link" href="#/compass">${ic('compass')}Am I on track?</a>`,
+    update() { GOAL_AREAS.forEach(([id]) => ctx.stampSteps(Y.goals[id].steps, k)); GOAL_AREAS.forEach(([id]) => { const b = $(`[data-goal="${id}"]`); if (b) b.style.width = `${prog(Y.goals[id]) * 100}%`; }); },
   };
 };
 
@@ -2267,6 +2285,7 @@ const ACT = {
     rerender('#kdLabel');
   },
   async 'del-keydate'(el) { const Y = await loadYear(); Y.keyDates.splice(el.dataset.i, 1); save(yKey()); rerender(); },
+  async 'goal-named'(el) { const id = el.dataset.p.split('.')[1], Y = await loadYear(); if (!el.value.trim()) delete Y.goals[id].from; save(yKey()); rerender(); },
   async 'add-step'(el) {
     const t = el.value.trim();
     if (!t) return;
@@ -2522,5 +2541,6 @@ const ctx = {
   access, normEmail, DEMO,
   inYear: (d) => (d.getFullYear() < S.year ? new Date(S.year, 0, 1) : d),
 };
-await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus', 'schedule'].map((name) => import(`./modules/${name}.js?v=83`).then((mod) => mod.default(ctx))));
+await Promise.all(['beginning', 'life', 'meals', 'cafes', 'fun', 'memory', 'wrapped', 'motion', 'cycle', 'admin', 'wishlist', 'focus', 'schedule', 'compass'].map((name) => import(`./modules/${name}.js?v=87`).then((mod) => mod.default(ctx))));
+if (DEMO) globalThis.plannerCtx = ctx; // for testing on localhost
 boot();
